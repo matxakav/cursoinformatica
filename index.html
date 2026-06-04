@@ -1,0 +1,954 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cybersecurity Simulator Hub</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+        
+        body { font-family: 'Inter', sans-serif; }
+        .font-mono { font-family: 'JetBrains Mono', monospace; }
+        
+        /* Smooth transitions for tabs */
+        .page-content { display: none !important; animation: fadeIn 0.3s ease-in-out; }
+        .page-content.active { display: block !important; }
+        #defense.page-content.active { display: flex !important; flex-direction: column; }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Console scrollbar */
+        .console-scroll::-webkit-scrollbar { width: 6px; }
+        .console-scroll::-webkit-scrollbar-track { background: transparent; }
+        .console-scroll::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+
+        /* General scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 h-screen flex overflow-hidden">
+
+    <!-- Sidebar Navigation -->
+    <aside class="w-64 bg-white border-r border-slate-200 flex flex-col h-full shadow-sm z-10">
+        <div class="p-6 border-b border-slate-100">
+            <h1 class="text-xl font-bold text-indigo-600 flex items-center gap-2">
+                <i data-lucide="shield-check" class="w-6 h-6"></i>
+                Cyber Sim Hub
+            </h1>
+        </div>
+        <nav class="flex-1 p-4 space-y-2 overflow-y-auto" id="nav-menu">
+            <!-- Tabs -->
+            <button onclick="switchTab('home')" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg text-left text-slate-600 hover:bg-slate-50 hover:text-indigo-600 transition-colors" data-target="home">
+                <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+                Main Dashboard
+            </button>
+            <button onclick="switchTab('crypto')" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg text-left text-slate-600 hover:bg-slate-50 hover:text-indigo-600 transition-colors" data-target="crypto">
+                <i data-lucide="key" class="w-5 h-5"></i>
+                1. Cryptography
+            </button>
+            <button onclick="switchTab('phish')" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg text-left text-slate-600 hover:bg-slate-50 hover:text-indigo-600 transition-colors" data-target="phish">
+                <i data-lucide="mail-warning" class="w-5 h-5"></i>
+                2. Spot the Phish
+            </button>
+            <button onclick="switchTab('sqli')" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg text-left text-slate-600 hover:bg-slate-50 hover:text-indigo-600 transition-colors" data-target="sqli">
+                <i data-lucide="database" class="w-5 h-5"></i>
+                3. SQL Injection
+            </button>
+            <button onclick="switchTab('defense')" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg text-left text-slate-600 hover:bg-slate-50 hover:text-indigo-600 transition-colors" data-target="defense">
+                <i data-lucide="layers" class="w-5 h-5"></i>
+                4. Defense in Depth
+            </button>
+        </nav>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 h-full overflow-y-auto p-8 relative">
+
+        <!-- HOME PAGE -->
+        <div id="home" class="page-content active max-w-4xl mx-auto">
+            <h2 class="text-3xl font-bold text-slate-900 mb-6">Welcome to the Simulator Hub</h2>
+            <div class="bg-white p-8 rounded-xl shadow-sm border border-slate-200 mb-8">
+                <p class="text-slate-600 text-lg leading-relaxed mb-6">
+                    This interactive hub contains a suite of lightweight, visual simulators designed to demystify complex cybersecurity concepts. Select a module from the sidebar to begin interacting with the simulations.
+                </p>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="p-5 border border-indigo-200 bg-indigo-50 rounded-lg">
+                        <div class="flex items-center gap-2 mb-2">
+                            <div class="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center">
+                                <i data-lucide="droplet" class="w-4 h-4 text-white"></i>
+                            </div>
+                            <h3 class="font-semibold text-indigo-800 text-lg">AQUA-DECAY Simulator</h3>
+                        </div>
+                        <p class="text-sm text-slate-600 mb-4">7-day water quality decay model — chlorine concentration, pipe network, hydraulic flow simulation.</p>
+                        <a href="aguasim.html" target="_blank" class="inline-flex items-center gap-2 bg-indigo-600 text-white px-4 py-2 rounded-lg shadow-sm text-sm hover:bg-indigo-700 font-medium transition-colors">
+                            <i data-lucide="external-link" class="w-4 h-4"></i>
+                            Launch Main Simulator
+                        </a>
+                    </div>
+                    <div class="p-5 border border-slate-200 bg-slate-50 rounded-lg">
+                        <div class="flex items-center gap-2 mb-2">
+                            <div class="w-8 h-8 rounded-lg bg-slate-700 flex items-center justify-center">
+                                <i data-lucide="layout-grid" class="w-4 h-4 text-white"></i>
+                            </div>
+                            <h3 class="font-semibold text-slate-700 text-lg">4 Security Modules</h3>
+                        </div>
+                        <p class="text-sm text-slate-600">Explore Cryptography, Phishing, Application Security (SQLi), and Network Defense.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 1. CRYPTO SIMULATOR (ENHANCED) -->
+        <div id="crypto" class="page-content max-w-5xl mx-auto">
+            <h2 class="text-3xl font-bold text-slate-900 mb-1">Diffie-Hellman Key Exchange</h2>
+            <p class="text-slate-500 mb-5">Visual colour analogy + real DH mathematics running in parallel.</p>
+
+            <!-- Main interaction panel -->
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 mb-4">
+                <div class="flex flex-col md:flex-row justify-between items-stretch gap-5 mb-4">
+                    <!-- Alice -->
+                    <div class="flex-1 bg-slate-50 p-5 rounded-lg border border-slate-100 text-center">
+                        <h3 class="font-bold text-lg mb-3 flex items-center justify-center gap-2">
+                            <i data-lucide="user" class="text-blue-500 w-5 h-5"></i> Alice
+                        </h3>
+                        <div class="mb-2">
+                            <label class="block text-xs text-slate-500 mb-1">Secret Colour</label>
+                            <input type="color" id="alice-color" value="#ef4444" oninput="resetCrypto()" class="w-14 h-14 cursor-pointer rounded border-0 p-0 shadow-sm">
+                        </div>
+                        <div class="text-xs text-slate-500 mb-2">Private key: <span id="math-alice-priv" class="font-mono font-bold text-blue-600">a = ?</span></div>
+                        <div class="h-20 rounded-lg flex items-center justify-center text-white text-sm font-medium shadow-inner transition-colors duration-500" id="alice-mix-display" style="background-color: transparent; border: 2px dashed #cbd5e1;">
+                            <span class="text-slate-400">Awaiting Mix...</span>
+                        </div>
+                    </div>
+
+                    <!-- Public Network -->
+                    <div class="flex-1 flex flex-col items-center justify-between gap-3">
+                        <div class="text-center">
+                            <h3 class="font-bold text-lg mb-2 flex items-center justify-center gap-2 text-amber-600">
+                                <i data-lucide="globe" class="w-5 h-5"></i> Public Network
+                            </h3>
+                            <label class="block text-xs text-slate-500 mb-1">Shared Public Colour</label>
+                            <input type="color" id="public-color" value="#f59e0b" oninput="resetCrypto()" class="w-16 h-16 cursor-pointer rounded border-0 p-0 shadow-md">
+                            <div class="text-xs text-slate-500 mt-1">g = <span class="font-mono font-bold text-amber-600">5</span>, p = <span class="font-mono font-bold text-amber-600">23</span></div>
+                        </div>
+                        <div class="space-y-2 w-full">
+                            <button onclick="cryptoMix()" id="btn-mix" class="w-full bg-slate-800 text-white px-3 py-2.5 rounded-lg hover:bg-slate-700 transition font-medium text-sm disabled:opacity-40 disabled:cursor-not-allowed">1. Mix with Public</button>
+                            <button onclick="cryptoExchange()" id="btn-exchange" class="w-full bg-slate-800 text-white px-3 py-2.5 rounded-lg hover:bg-slate-700 transition font-medium text-sm disabled:opacity-40 disabled:cursor-not-allowed" disabled>2. Exchange Over Network</button>
+                            <button onclick="cryptoFinal()" id="btn-final" class="w-full bg-indigo-600 text-white px-3 py-2.5 rounded-lg hover:bg-indigo-700 transition shadow font-medium text-sm disabled:opacity-40 disabled:cursor-not-allowed" disabled>3. Generate Shared Secret</button>
+                        </div>
+                    </div>
+
+                    <!-- Bob -->
+                    <div class="flex-1 bg-slate-50 p-5 rounded-lg border border-slate-100 text-center">
+                        <h3 class="font-bold text-lg mb-3 flex items-center justify-center gap-2">
+                            <i data-lucide="user" class="text-emerald-500 w-5 h-5"></i> Bob
+                        </h3>
+                        <div class="mb-2">
+                            <label class="block text-xs text-slate-500 mb-1">Secret Colour</label>
+                            <input type="color" id="bob-color" value="#3b82f6" oninput="resetCrypto()" class="w-14 h-14 cursor-pointer rounded border-0 p-0 shadow-sm">
+                        </div>
+                        <div class="text-xs text-slate-500 mb-2">Private key: <span id="math-bob-priv" class="font-mono font-bold text-emerald-600">b = ?</span></div>
+                        <div class="h-20 rounded-lg flex items-center justify-center text-white text-sm font-medium shadow-inner transition-colors duration-500" id="bob-mix-display" style="background-color: transparent; border: 2px dashed #cbd5e1;">
+                            <span class="text-slate-400">Awaiting Mix...</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Exchange Animation Rail -->
+                <div id="exchange-rail" class="relative h-10 mb-2 hidden overflow-hidden">
+                    <div class="absolute inset-x-[12%] top-1/2 h-px bg-slate-300 -translate-y-1/2"></div>
+                    <div id="rail-dot-a" class="absolute top-1/2 -translate-y-1/2 w-4 h-4 rounded-full shadow-lg" style="left:12%; opacity:0; transition: left 1.1s ease-in-out, opacity 0.3s ease;"></div>
+                    <div id="rail-dot-b" class="absolute top-1/2 -translate-y-1/2 w-4 h-4 rounded-full shadow-lg" style="left:88%; opacity:0; transition: left 1.1s ease-in-out, opacity 0.3s ease;"></div>
+                </div>
+                <p id="rail-label" class="text-center text-xs text-slate-400 mb-3 hidden italic"></p>
+
+                <!-- Result -->
+                <div id="crypto-result" class="hidden text-center p-5 bg-indigo-50 border border-indigo-100 rounded-lg">
+                    <h3 class="text-lg font-bold text-indigo-900 mb-1">Secure Connection Established!</h3>
+                    <p class="text-indigo-700 text-sm mb-3">Both parties arrived at the same shared secret — without ever exposing their private keys.</p>
+                    <div class="flex justify-center">
+                        <div class="w-20 h-20 rounded-full shadow-lg border-4 border-white transition-colors duration-500" id="final-shared-color"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- DH Math Panel -->
+            <div class="bg-slate-900 rounded-xl shadow-lg border border-slate-800 p-5 mb-4">
+                <h3 class="text-sm font-bold text-slate-300 mb-4 flex items-center gap-2">
+                    <i data-lucide="calculator" class="w-4 h-4 text-indigo-400"></i>
+                    Real Diffie-Hellman Mathematics
+                    <span class="text-slate-500 font-normal text-xs">(updates live as you change colours)</span>
+                </h3>
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-3 font-mono text-sm mb-3">
+                    <div class="bg-slate-800 rounded-lg p-3 border border-slate-700">
+                        <div class="text-slate-500 text-xs mb-1">Alice's private</div>
+                        <div class="text-blue-400 font-bold" id="dh-alice-priv">a = —</div>
+                        <div class="text-slate-600 text-xs mt-1">secret, never sent</div>
+                    </div>
+                    <div class="bg-slate-800 rounded-lg p-3 border border-slate-700">
+                        <div class="text-slate-500 text-xs mb-1">Alice's public (A)</div>
+                        <div class="text-blue-300 font-bold text-xs leading-relaxed" id="dh-alice-pub">5<sup>a</sup> mod 23 = —</div>
+                        <div class="text-slate-600 text-xs mt-1">sent over wire</div>
+                    </div>
+                    <div class="bg-slate-800 rounded-lg p-3 border border-slate-700">
+                        <div class="text-slate-500 text-xs mb-1">Bob's private</div>
+                        <div class="text-emerald-400 font-bold" id="dh-bob-priv">b = —</div>
+                        <div class="text-slate-600 text-xs mt-1">secret, never sent</div>
+                    </div>
+                    <div class="bg-slate-800 rounded-lg p-3 border border-slate-700">
+                        <div class="text-slate-500 text-xs mb-1">Bob's public (B)</div>
+                        <div class="text-emerald-300 font-bold text-xs leading-relaxed" id="dh-bob-pub">5<sup>b</sup> mod 23 = —</div>
+                        <div class="text-slate-600 text-xs mt-1">sent over wire</div>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3 font-mono text-xs">
+                    <div class="bg-indigo-900/40 rounded-lg p-3 border border-indigo-800/40">
+                        <div class="text-slate-400 mb-1">Alice computes shared secret</div>
+                        <div class="text-indigo-300 font-bold" id="dh-shared-alice">S = B<sup>a</sup> mod p = — (after step 3)</div>
+                    </div>
+                    <div class="bg-indigo-900/40 rounded-lg p-3 border border-indigo-800/40">
+                        <div class="text-slate-400 mb-1">Bob computes shared secret</div>
+                        <div class="text-indigo-300 font-bold" id="dh-shared-bob">S = A<sup>b</sup> mod p = — (after step 3)</div>
+                    </div>
+                </div>
+                <div class="mt-3 text-center text-xs" id="dh-match-label"><span class="text-slate-500">Change colours above to see keys update live.</span></div>
+            </div>
+
+            <!-- Eve + Why Secure panels -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="bg-red-50 border border-red-200 rounded-xl p-5">
+                    <h3 class="font-bold text-red-700 mb-3 flex items-center gap-2 text-sm">
+                        <i data-lucide="eye" class="w-4 h-4"></i> Eve (Eavesdropper) Intercepts:
+                    </h3>
+                    <div class="space-y-1.5 font-mono text-xs mb-3">
+                        <div class="flex justify-between bg-red-100/60 px-2 py-1 rounded text-slate-700"><span>Public prime p:</span><span class="font-bold text-red-700">23</span></div>
+                        <div class="flex justify-between bg-red-100/60 px-2 py-1 rounded text-slate-700"><span>Generator g:</span><span class="font-bold text-red-700">5</span></div>
+                        <div class="flex justify-between bg-red-100/60 px-2 py-1 rounded text-slate-700"><span>Alice's public A:</span><span class="font-bold text-red-700" id="eve-A">—</span></div>
+                        <div class="flex justify-between bg-red-100/60 px-2 py-1 rounded text-slate-700"><span>Bob's public B:</span><span class="font-bold text-red-700" id="eve-B">—</span></div>
+                    </div>
+                    <div class="bg-red-100 rounded-lg p-2 font-mono text-xs text-red-800 mb-3">
+                        Must solve: find <em>a</em> where 5<sup>a</sup> mod 23 = <span id="eve-crack-target">?</span>
+                    </div>
+                    <button onclick="evesBruteForce()" id="btn-eve-crack" class="w-full bg-red-600 text-white text-xs py-2 rounded-lg hover:bg-red-700 transition font-medium disabled:opacity-40 disabled:cursor-not-allowed mb-2" disabled>
+                        Watch Eve brute-force the key (complete step 3 first)
+                    </button>
+                    <div id="eve-crack-result" class="font-mono text-xs text-slate-600 bg-white rounded-lg p-2.5 border border-red-100 hidden leading-relaxed max-h-28 overflow-y-auto"></div>
+                    <p class="text-xs text-red-600 mt-2 italic">With real TLS, p has 2048+ bits — brute-force takes longer than the age of the universe.</p>
+                </div>
+
+                <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-5">
+                    <h3 class="font-bold text-emerald-700 mb-3 flex items-center gap-2 text-sm">
+                        <i data-lucide="shield-check" class="w-4 h-4"></i> Why It's Secure
+                    </h3>
+                    <div class="space-y-3 text-xs text-slate-700">
+                        <div class="flex gap-2 items-start">
+                            <span class="w-5 h-5 rounded-full bg-emerald-200 text-emerald-800 flex items-center justify-center font-bold flex-shrink-0">1</span>
+                            <p>Private keys <strong>a</strong> and <strong>b</strong> never leave Alice and Bob's machines.</p>
+                        </div>
+                        <div class="flex gap-2 items-start">
+                            <span class="w-5 h-5 rounded-full bg-emerald-200 text-emerald-800 flex items-center justify-center font-bold flex-shrink-0">2</span>
+                            <p>Public values A and B use modular exponentiation — a <strong>one-way function</strong>: trivial to compute forward, infeasible to reverse.</p>
+                        </div>
+                        <div class="flex gap-2 items-start">
+                            <span class="w-5 h-5 rounded-full bg-emerald-200 text-emerald-800 flex items-center justify-center font-bold flex-shrink-0">3</span>
+                            <p>Recovering <strong>a</strong> from <strong>A = g<sup>a</sup> mod p</strong> is the <em>Discrete Logarithm Problem</em> — no efficient algorithm exists for large primes.</p>
+                        </div>
+                        <div class="flex gap-2 items-start">
+                            <span class="w-5 h-5 rounded-full bg-emerald-200 text-emerald-800 flex items-center justify-center font-bold flex-shrink-0">4</span>
+                            <p>Real TLS uses primes with 2048–4096 bits. The ~10<sup>600</sup> search space makes brute-force computationally impossible.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. PHISHING SIMULATOR -->
+        <div id="phish" class="page-content max-w-4xl mx-auto">
+            <div class="flex justify-between items-end mb-6">
+                <div>
+                    <h2 class="text-3xl font-bold text-slate-900 mb-2">Spot the Phish</h2>
+                    <p class="text-slate-500">Interact with the email below. Find the red flags or report it.</p>
+                </div>
+                <button onclick="phishReport()" class="bg-emerald-500 hover:bg-emerald-600 text-white px-6 py-2.5 rounded-lg shadow-sm font-medium transition flex items-center gap-2">
+                    <i data-lucide="flag" class="w-5 h-5"></i> Report as Phishing
+                </button>
+            </div>
+
+            <div class="bg-white rounded-xl shadow-lg border border-slate-200 overflow-hidden relative">
+                <div class="bg-slate-100 border-b border-slate-200 p-3 flex gap-2">
+                    <div class="w-3 h-3 rounded-full bg-red-400"></div>
+                    <div class="w-3 h-3 rounded-full bg-amber-400"></div>
+                    <div class="w-3 h-3 rounded-full bg-emerald-400"></div>
+                </div>
+                
+                <div class="p-6 border-b border-slate-100 bg-white relative">
+                    <div id="phish-from-alert" class="absolute -left-2 top-4 w-1.5 h-12 bg-red-500 hidden transition-all rounded-r"></div>
+                    <h3 class="text-2xl font-bold text-slate-800 mb-4">Action Required: Update your billing information</h3>
+                    <div class="flex items-center gap-3 text-sm">
+                        <div class="w-10 h-10 rounded-full bg-blue-600 flex items-center justify-center text-white font-bold text-lg">IT</div>
+                        <div>
+                            <p class="font-bold text-slate-700 text-base">IT Helpdesk <span class="text-slate-400 font-normal">&lt;support@it-department-update.com&gt;</span></p>
+                            <p class="text-slate-400">To: employee@company.com</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="p-8 bg-white relative pb-16">
+                    <div id="phish-link-alert" class="absolute -left-2 top-10 w-1.5 h-20 bg-red-500 hidden transition-all rounded-r"></div>
+                    <p class="text-slate-700 mb-4">Dear Employee,</p>
+                    <p class="text-slate-700 mb-6 leading-relaxed">Our automated systems have detected an issue with your corporate account credentials. To prevent your account from being locked out, you must verify your identity immediately.</p>
+                    <div class="text-center mb-8 mt-8">
+                        <button onclick="phishFail()" onmouseover="showPhishTooltip()" onmouseout="hidePhishTooltip()" class="bg-blue-600 text-white font-medium px-8 py-3.5 rounded-lg hover:bg-blue-700 transition shadow text-lg">
+                            Verify Account Now
+                        </button>
+                    </div>
+                    <p class="text-slate-700 mb-2">If you have any questions, please contact the IT support desk.</p>
+                    <p class="text-slate-500 text-sm">Thank you,<br>Corporate IT Security Team</p>
+                </div>
+
+                <div id="browser-status" class="absolute bottom-0 left-0 bg-slate-200 text-slate-700 text-xs px-3 py-1.5 rounded-tr opacity-0 z-20 font-mono border-t border-r border-slate-300 pointer-events-none shadow-sm transition-opacity duration-200">
+                    http://login.verification-update-39.net/auth
+                </div>
+
+                <div id="phish-feedback" class="absolute inset-0 bg-slate-900/80 backdrop-blur-sm hidden flex-col items-center justify-center p-8 z-30">
+                    <div id="phish-feedback-card" class="bg-white p-8 rounded-xl shadow-2xl max-w-md text-center transform scale-95 transition-transform">
+                        <!-- Injected via JS -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. SQL INJECTION SIMULATOR (UPDATED CONSOLE) -->
+        <div id="sqli" class="page-content max-w-6xl mx-auto">
+            <h2 class="text-3xl font-bold text-slate-900 mb-2">SQL Injection (SQLi) Playground</h2>
+            <p class="text-slate-500 mb-8">Type into the login fields and watch how the backend database query changes in real-time.</p>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <!-- Login Form -->
+                <div class="flex flex-col gap-6">
+                    <div class="bg-white p-8 rounded-xl shadow-sm border border-slate-200">
+                        <div class="flex items-center gap-3 mb-6 border-b border-slate-100 pb-4">
+                            <div class="bg-blue-100 p-2.5 rounded-lg text-blue-600">
+                                <i data-lucide="lock" class="w-6 h-6"></i>
+                            </div>
+                            <h3 class="text-xl font-bold text-slate-800">Secure Portal Login</h3>
+                        </div>
+
+                        <div class="space-y-5">
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700 mb-1">Username</label>
+                                <input type="text" id="sqli-user" onkeyup="updateSQL()" class="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition font-mono bg-slate-50" placeholder="admin">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700 mb-1">Password</label>
+                                <input type="password" id="sqli-pass" onkeyup="updateSQL()" class="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition font-mono bg-slate-50" placeholder="••••••••">
+                            </div>
+                            <button onclick="testSQLi()" class="w-full bg-slate-800 text-white font-medium py-3.5 rounded-lg hover:bg-slate-700 transition shadow-sm mt-4">
+                                Attempt Login
+                            </button>
+                        </div>
+                        
+                        <div class="mt-8 p-4 bg-amber-50 border border-amber-200 rounded-lg text-sm text-amber-800 flex gap-3 items-start">
+                            <i data-lucide="lightbulb" class="w-5 h-5 flex-shrink-0 mt-0.5"></i>
+                            <div>
+                                <strong class="block mb-1">Hacker's Hint:</strong> 
+                                Try typing <code class="bg-amber-100/80 px-1.5 py-0.5 rounded border border-amber-200">' OR '1'='1</code> in the username box to manipulate the logic.
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Result Box -->
+                    <div id="sqli-result" class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 hidden transition-all">
+                        <div class="flex items-center gap-4">
+                            <div id="sqli-icon" class="p-3 rounded-full flex-shrink-0"></div>
+                            <div>
+                                <h4 id="sqli-result-title" class="font-bold text-lg mb-1"></h4>
+                                <p id="sqli-result-desc" class="text-slate-600 text-sm leading-relaxed"></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Backend Visualizer & NEW DB Console -->
+                <div class="flex flex-col gap-4 h-full">
+                    <!-- Live Query Viewer -->
+                    <div class="bg-slate-900 rounded-xl shadow-lg border border-slate-800 overflow-hidden flex flex-col">
+                        <div class="bg-slate-800 px-4 py-3 border-b border-slate-700 flex justify-between items-center text-xs font-mono text-slate-400">
+                            <span class="flex items-center gap-2"><i data-lucide="code" class="w-4 h-4"></i> backend_query.sql</span>
+                            <span class="bg-slate-900/50 px-2 py-1 rounded">Status: <span id="sqli-syntax-status" class="text-emerald-400 font-bold">Valid Syntax</span></span>
+                        </div>
+                        <div class="p-6 font-mono text-[15px] leading-loose overflow-x-auto text-slate-300">
+                            <span class="text-purple-400 font-bold">SELECT</span> * <span class="text-purple-400 font-bold">FROM</span> users <br>
+                            <span class="text-purple-400 font-bold">WHERE</span> username = <span id="sql-highlight-area" class="bg-slate-800/50 p-1 rounded inline-block min-w-[20px]"></span>
+                        </div>
+                    </div>
+
+                    <!-- Interactive Database Console -->
+                    <div class="bg-black rounded-xl shadow-lg border border-slate-800 overflow-hidden flex-1 flex flex-col min-h-[300px]">
+                        <div class="bg-slate-800 px-4 py-3 border-b border-slate-700 flex justify-between items-center text-xs font-mono text-slate-400">
+                            <span class="flex items-center gap-2"><i data-lucide="terminal" class="w-4 h-4"></i> db_engine_console.log</span>
+                            <button onclick="clearConsole()" class="hover:text-white transition bg-slate-700 px-2 rounded">Clear</button>
+                        </div>
+                        <div id="db-console" class="p-4 font-mono text-sm overflow-y-auto console-scroll flex-1 text-green-400 space-y-1 bg-black">
+                            <div><span class="text-slate-500">[SYSTEM]</span> DB_ENGINE v8.0.32 READY.</div>
+                            <div><span class="text-slate-500">[SYSTEM]</span> WAITING FOR AUTHENTICATION QUERIES...</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 4. DEFENSE IN DEPTH SIMULATOR -->
+        <div id="defense" class="page-content max-w-6xl mx-auto h-full">
+            <h2 class="text-3xl font-bold text-slate-900 mb-2">Defense in Depth</h2>
+            <p class="text-slate-500 mb-6">Toggle security layers on the left and watch how network traffic interacts with the core.</p>
+
+            <div class="flex flex-col lg:flex-row gap-6 flex-1 min-h-[500px]">
+                <div class="w-full lg:w-72 bg-white p-6 rounded-xl shadow-sm border border-slate-200 flex flex-col gap-6">
+                    <h3 class="font-bold text-slate-800 border-b border-slate-100 pb-3 flex items-center gap-2">
+                        <i data-lucide="shield" class="w-5 h-5 text-slate-400"></i>
+                        Security Layers
+                    </h3>
+                    
+                    <div class="flex items-center justify-between p-3 bg-slate-50 rounded-lg border border-slate-100">
+                        <div>
+                            <p class="font-semibold text-slate-700 text-sm flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-purple-500"></span> Firewall</p>
+                        </div>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" id="toggle-fw" checked class="sr-only peer" onchange="updateDefenseSettings()">
+                            <div class="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-purple-500"></div>
+                        </label>
+                    </div>
+
+                    <div class="flex items-center justify-between p-3 bg-slate-50 rounded-lg border border-slate-100">
+                        <div>
+                            <p class="font-semibold text-slate-700 text-sm flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-blue-500"></span> Auth / MFA</p>
+                        </div>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" id="toggle-mfa" checked class="sr-only peer" onchange="updateDefenseSettings()">
+                            <div class="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-500"></div>
+                        </label>
+                    </div>
+
+                    <div class="flex items-center justify-between p-3 bg-slate-50 rounded-lg border border-slate-100">
+                        <div>
+                            <p class="font-semibold text-slate-700 text-sm flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-amber-500"></span> Encryption</p>
+                        </div>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" id="toggle-enc" checked class="sr-only peer" onchange="updateDefenseSettings()">
+                            <div class="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-amber-500"></div>
+                        </label>
+                    </div>
+
+                    <div class="mt-auto pt-6 border-t border-slate-100">
+                        <p class="text-sm font-semibold text-slate-600 mb-3 text-center">Data Core Status</p>
+                        <div id="defense-status" class="bg-emerald-100 border border-emerald-200 text-emerald-800 py-3 px-4 rounded-lg text-center font-bold text-sm transition-colors shadow-sm tracking-wide">
+                            SECURE
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex-1 bg-slate-900 rounded-xl overflow-hidden relative shadow-lg border border-slate-800 min-h-[400px]">
+                    <canvas id="defenseCanvas" class="w-full h-full block"></canvas>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Global Scripts -->
+    <script>
+        lucide.createIcons();
+
+        // --- TAB NAVIGATION SYSTEM ---
+        function switchTab(tabId) {
+            document.querySelectorAll('.page-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('bg-indigo-50', 'text-indigo-700', 'font-medium');
+                btn.classList.add('text-slate-600');
+            });
+            
+            document.getElementById(tabId).classList.add('active');
+            
+            const activeBtn = document.querySelector(`.nav-btn[data-target="${tabId}"]`);
+            if(activeBtn) {
+                activeBtn.classList.remove('text-slate-600');
+                activeBtn.classList.add('bg-indigo-50', 'text-indigo-700', 'font-medium');
+            }
+
+            if(tabId === 'crypto') updateDHMath();
+            if(tabId === 'sqli') updateSQL();
+            if(tabId === 'defense') resizeDefenseCanvas();
+        }
+
+        switchTab('home');
+
+        // --- 1. CRYPTO SIMULATOR LOGIC (ENHANCED) ---
+        const DH_P = 23, DH_G = 5;
+        let aliceMix, bobMix;
+
+        function modPow(base, exp, mod) {
+            let result = 1;
+            base = base % mod;
+            while (exp > 0) {
+                if (exp % 2 === 1) result = (result * base) % mod;
+                exp = Math.floor(exp / 2);
+                base = (base * base) % mod;
+            }
+            return result;
+        }
+
+        function colorToPrivateKey(hex) {
+            return 2 + (hexToRgb(hex).r % 10); // maps to 2–11, valid range for p=23
+        }
+
+        function updateDHMath() {
+            const aliceHex = document.getElementById('alice-color').value;
+            const bobHex   = document.getElementById('bob-color').value;
+            const a = colorToPrivateKey(aliceHex);
+            const b = colorToPrivateKey(bobHex);
+            const A = modPow(DH_G, a, DH_P);
+            const B = modPow(DH_G, b, DH_P);
+
+            document.getElementById('math-alice-priv').textContent = `a = ${a}`;
+            document.getElementById('math-bob-priv').textContent   = `b = ${b}`;
+            document.getElementById('dh-alice-priv').textContent = `a = ${a}`;
+            document.getElementById('dh-bob-priv').textContent   = `b = ${b}`;
+            document.getElementById('dh-alice-pub').innerHTML = `5<sup>${a}</sup> mod 23 = <strong>${A}</strong>`;
+            document.getElementById('dh-bob-pub').innerHTML   = `5<sup>${b}</sup> mod 23 = <strong>${B}</strong>`;
+            document.getElementById('eve-A').textContent = A;
+            document.getElementById('eve-B').textContent = B;
+            document.getElementById('eve-crack-target').textContent = A;
+            return { a, b, A, B };
+        }
+
+        function resetCrypto() {
+            document.getElementById('btn-mix').disabled = false;
+            document.getElementById('btn-exchange').disabled = true;
+            document.getElementById('btn-final').disabled = true;
+            document.getElementById('btn-eve-crack').disabled = true;
+            document.getElementById('crypto-result').classList.add('hidden');
+            document.getElementById('exchange-rail').classList.add('hidden');
+            document.getElementById('rail-label').classList.add('hidden');
+            document.getElementById('eve-crack-result').classList.add('hidden');
+            document.getElementById('dh-shared-alice').innerHTML = 'S = B<sup>a</sup> mod p = — (after step 3)';
+            document.getElementById('dh-shared-bob').innerHTML   = 'S = A<sup>b</sup> mod p = — (after step 3)';
+            document.getElementById('dh-match-label').innerHTML  = '<span class="text-slate-500">Change colours above to see keys update live.</span>';
+
+            const aDisp = document.getElementById('alice-mix-display');
+            const bDisp = document.getElementById('bob-mix-display');
+            aDisp.style.backgroundColor = 'transparent';
+            aDisp.style.border = '2px dashed #cbd5e1';
+            aDisp.innerHTML = '<span class="text-slate-400">Awaiting Mix...</span>';
+            bDisp.style.backgroundColor = 'transparent';
+            bDisp.style.border = '2px dashed #cbd5e1';
+            bDisp.innerHTML = '<span class="text-slate-400">Awaiting Mix...</span>';
+
+            updateDHMath();
+        }
+
+        function hexToRgb(hex) {
+            let result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+            return result ? { r: parseInt(result[1], 16), g: parseInt(result[2], 16), b: parseInt(result[3], 16) } : {r:0,g:0,b:0};
+        }
+        function rgbToHex(r, g, b) {
+            return "#" + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1).toUpperCase();
+        }
+        function blendColors(c1, c2) {
+            let rgb1 = hexToRgb(c1), rgb2 = hexToRgb(c2);
+            return rgbToHex(Math.round((rgb1.r+rgb2.r)/2), Math.round((rgb1.g+rgb2.g)/2), Math.round((rgb1.b+rgb2.b)/2));
+        }
+        function getSharedMathematicalColor(a, b, p) {
+            let rgbA = hexToRgb(a), rgbB = hexToRgb(b), rgbP = hexToRgb(p);
+            return rgbToHex(Math.round((rgbA.r+rgbB.r+rgbP.r)/3), Math.round((rgbA.g+rgbB.g+rgbP.g)/3), Math.round((rgbA.b+rgbB.b+rgbP.b)/3));
+        }
+
+        function cryptoMix() {
+            const aliceVal  = document.getElementById('alice-color').value;
+            const bobVal    = document.getElementById('bob-color').value;
+            const publicVal = document.getElementById('public-color').value;
+            aliceMix = blendColors(aliceVal, publicVal);
+            bobMix   = blendColors(bobVal,   publicVal);
+
+            const aDisp = document.getElementById('alice-mix-display');
+            aDisp.style.backgroundColor = aliceMix; aDisp.style.border = 'none';
+            aDisp.innerHTML = '<span class="drop-shadow-md text-sm">A-Mix Ready</span>';
+
+            const bDisp = document.getElementById('bob-mix-display');
+            bDisp.style.backgroundColor = bobMix; bDisp.style.border = 'none';
+            bDisp.innerHTML = '<span class="drop-shadow-md text-sm">B-Mix Ready</span>';
+
+            document.getElementById('btn-mix').disabled = true;
+            document.getElementById('btn-exchange').disabled = false;
+            updateDHMath();
+        }
+
+        function cryptoExchange() {
+            const rail  = document.getElementById('exchange-rail');
+            const dotA  = document.getElementById('rail-dot-a');
+            const dotB  = document.getElementById('rail-dot-b');
+            const label = document.getElementById('rail-label');
+
+            rail.classList.remove('hidden');
+            label.classList.remove('hidden');
+            label.textContent = '⚡ Mixed colours travelling over the wire — Eve can see these!';
+
+            dotA.style.backgroundColor = aliceMix;
+            dotB.style.backgroundColor = bobMix;
+            dotA.style.left = '12%'; dotA.style.opacity = '1';
+            dotB.style.left = '88%'; dotB.style.opacity = '1';
+
+            setTimeout(() => {
+                dotA.style.left = '88%';
+                dotB.style.left = '12%';
+            }, 60);
+
+            setTimeout(() => {
+                const aDisp = document.getElementById('alice-mix-display');
+                aDisp.style.backgroundColor = bobMix;
+                aDisp.innerHTML = '<span class="drop-shadow-md text-sm">Received: B-Mix</span>';
+                const bDisp = document.getElementById('bob-mix-display');
+                bDisp.style.backgroundColor = aliceMix;
+                bDisp.innerHTML = '<span class="drop-shadow-md text-sm">Received: A-Mix</span>';
+                dotA.style.opacity = '0'; dotB.style.opacity = '0';
+                label.textContent = '✓ Exchange complete — each side now holds the other\'s mix';
+                document.getElementById('btn-exchange').disabled = true;
+                document.getElementById('btn-final').disabled = false;
+            }, 1250);
+        }
+
+        function cryptoFinal() {
+            const finalShared = getSharedMathematicalColor(
+                document.getElementById('alice-color').value,
+                document.getElementById('bob-color').value,
+                document.getElementById('public-color').value
+            );
+            document.getElementById('alice-mix-display').style.backgroundColor = finalShared;
+            document.getElementById('alice-mix-display').innerHTML = '<span class="drop-shadow-md font-bold text-sm">Shared Secret!</span>';
+            document.getElementById('bob-mix-display').style.backgroundColor = finalShared;
+            document.getElementById('bob-mix-display').innerHTML = '<span class="drop-shadow-md font-bold text-sm">Shared Secret!</span>';
+            document.getElementById('final-shared-color').style.backgroundColor = finalShared;
+            document.getElementById('crypto-result').classList.remove('hidden');
+            document.getElementById('btn-final').disabled = true;
+            document.getElementById('btn-eve-crack').disabled = false;
+
+            const { a, b, A, B } = updateDHMath();
+            const sAlice = modPow(B, a, DH_P);
+            const sBob   = modPow(A, b, DH_P);
+            document.getElementById('dh-shared-alice').innerHTML = `S = ${B}<sup>${a}</sup> mod 23 = <strong class="text-indigo-200">${sAlice}</strong>`;
+            document.getElementById('dh-shared-bob').innerHTML   = `S = ${A}<sup>${b}</sup> mod 23 = <strong class="text-indigo-200">${sBob}</strong>`;
+            document.getElementById('dh-match-label').innerHTML  =
+                `<span class="text-emerald-400 font-bold">✓ Both arrived at S = ${sAlice} — same secret, zero private keys exposed!</span>`;
+        }
+
+        function evesBruteForce() {
+            const { A, B } = updateDHMath();
+            const btn = document.getElementById('btn-eve-crack');
+            const out = document.getElementById('eve-crack-result');
+            btn.disabled = true;
+            out.classList.remove('hidden');
+            out.innerHTML = '';
+
+            const lines = [`Eve trying: find a where 5^a mod 23 = ${A}`];
+            let foundA = null;
+            for (let g = 1; g <= 22; g++) {
+                const res = modPow(DH_G, g, DH_P);
+                lines.push(`  5^${g} mod 23 = ${res}${res === A ? ` ← Found! a = ${g}` : ''}`);
+                if (res === A) { foundA = g; break; }
+            }
+            const cracked = modPow(B, foundA, DH_P);
+            lines.push(`Eve computes S = ${B}^${foundA} mod 23 = ${cracked}`);
+            lines.push(`⚠ With p=23 this takes <1ms. With p=2048-bit: ~10^600 years.`);
+
+            let i = 0;
+            function next() {
+                if (i < lines.length) {
+                    out.innerHTML += (i > 0 ? '<br>' : '') + lines[i++];
+                    out.scrollTop = out.scrollHeight;
+                    setTimeout(next, 70);
+                } else { btn.textContent = 'Brute-force complete ✓'; }
+            }
+            next();
+        }
+
+
+        // --- 2. PHISHING SIMULATOR LOGIC ---
+        function showPhishTooltip() { document.getElementById('browser-status').style.opacity = '1'; }
+        function hidePhishTooltip() { document.getElementById('browser-status').style.opacity = '0'; }
+
+        function phishFail() {
+            document.getElementById('phish-from-alert').classList.remove('hidden');
+            document.getElementById('phish-link-alert').classList.remove('hidden');
+            const modal = document.getElementById('phish-feedback');
+            document.getElementById('phish-feedback-card').innerHTML = `<div class="mx-auto w-16 h-16 bg-red-100 text-red-500 rounded-full flex items-center justify-center mb-4"><i data-lucide="shield-alert" class="w-8 h-8"></i></div><h3 class="text-2xl font-bold mb-2 text-red-600">You've been Phished!</h3><p class="text-slate-600 mb-6 leading-relaxed">You clicked a malicious link. Notice the sender domain (<span class="font-bold">it-department-update.com</span> is fake) and the hover URL mismatch.</p><button onclick="resetPhish()" class="bg-slate-800 text-white px-6 py-2 rounded hover:bg-slate-700 transition w-full">Try Again</button>`;
+            lucide.createIcons();
+            modal.classList.remove('hidden'); modal.style.display = 'flex';
+        }
+
+        function phishReport() {
+            document.getElementById('phish-from-alert').classList.replace('bg-red-500', 'bg-emerald-500');
+            document.getElementById('phish-from-alert').classList.remove('hidden');
+            document.getElementById('phish-link-alert').classList.replace('bg-red-500', 'bg-emerald-500');
+            document.getElementById('phish-link-alert').classList.remove('hidden');
+            const modal = document.getElementById('phish-feedback');
+            document.getElementById('phish-feedback-card').innerHTML = `<div class="mx-auto w-16 h-16 bg-emerald-100 text-emerald-500 rounded-full flex items-center justify-center mb-4"><i data-lucide="shield-check" class="w-8 h-8"></i></div><h3 class="text-2xl font-bold mb-2 text-emerald-600">Great Catch!</h3><p class="text-slate-600 mb-6 leading-relaxed">You correctly identified the red flags: the spoofed sender address and the suspicious link destination.</p><button onclick="resetPhish()" class="bg-slate-800 text-white px-6 py-2 rounded hover:bg-slate-700 transition w-full">Close</button>`;
+            lucide.createIcons();
+            modal.classList.remove('hidden'); modal.style.display = 'flex';
+        }
+
+        function resetPhish() {
+            document.getElementById('phish-feedback').style.display = 'none';
+            document.getElementById('phish-from-alert').classList.add('hidden');
+            document.getElementById('phish-from-alert').classList.replace('bg-emerald-500', 'bg-red-500');
+            document.getElementById('phish-link-alert').classList.add('hidden');
+            document.getElementById('phish-link-alert').classList.replace('bg-emerald-500', 'bg-red-500');
+        }
+
+
+        // --- 3. SQL INJECTION LOGIC (WITH CONSOLE) ---
+        function updateSQL() {
+            const user = document.getElementById('sqli-user').value;
+            const pass = document.getElementById('sqli-pass').value;
+            let rawStr = `'${user}' AND password = '${pass}'`;
+            
+            let commentIndex = rawStr.indexOf('--');
+            let executable = rawStr;
+            let commentPart = '';
+            
+            if (commentIndex !== -1) {
+                executable = rawStr.substring(0, commentIndex);
+                commentPart = rawStr.substring(commentIndex);
+            }
+
+            // Highlighting
+            executable = executable.replace(/\b(OR|AND|UNION|SELECT|WHERE)\b/gi, '<span class="text-amber-400 font-bold uppercase">$1</span>');
+            executable = executable.replace(/'([^']*)'/g, '<span class="text-green-400">\'$1\'</span>');
+            
+            if ((executable.match(/'/g) || []).length % 2 !== 0) {
+                 executable = executable.replace(/('[^']*)$/, '<span class="text-red-400 border-b border-red-400 border-dashed pb-0.5">$1</span>');
+            }
+            
+            let finalHTML = executable + (commentPart ? `<span class="text-slate-500 italic">${commentPart}</span>` : '');
+            document.getElementById('sql-highlight-area').innerHTML = finalHTML;
+            
+            let quotesCount = (rawStr.match(/'/g) || []).length;
+            let statusEl = document.getElementById('sqli-syntax-status');
+            if (quotesCount % 2 !== 0 && commentIndex === -1) {
+                statusEl.textContent = "Syntax Error";
+                statusEl.className = "text-red-400 font-bold";
+            } else {
+                statusEl.textContent = "Valid Syntax";
+                statusEl.className = "text-emerald-400 font-bold";
+            }
+        }
+
+        // DB Console Logger
+        function logToConsole(msg, type = "info") {
+            const consoleEl = document.getElementById('db-console');
+            const time = new Date().toLocaleTimeString('en-US', { hour12: false });
+            let colorClass = "text-green-400"; 
+            let prefix = "[INFO]";
+            
+            if(type === "error") { colorClass = "text-red-400"; prefix = "[ERROR]"; }
+            if(type === "warn") { colorClass = "text-amber-400"; prefix = "[WARN]"; }
+            if(type === "success") { colorClass = "text-blue-400 font-bold"; prefix = "[SUCCESS]"; }
+            if(type === "action") { colorClass = "text-purple-400"; prefix = "[EXECUTE]"; }
+
+            // Append to DOM
+            const div = document.createElement('div');
+            div.className = `${colorClass} leading-relaxed`;
+            div.innerHTML = `<span class="text-slate-500">[${time}] ${prefix}</span> ${msg}`;
+            consoleEl.appendChild(div);
+            
+            // Auto scroll to bottom
+            consoleEl.scrollTop = consoleEl.scrollHeight;
+        }
+
+        function clearConsole() {
+            document.getElementById('db-console').innerHTML = `<div><span class="text-slate-500">[SYSTEM]</span> DB_ENGINE v8.0.32 READY.</div><div><span class="text-slate-500">[SYSTEM]</span> WAITING FOR AUTHENTICATION QUERIES...</div>`;
+        }
+
+        function testSQLi() {
+            const rawUser = document.getElementById('sqli-user').value;
+            const rawPass = document.getElementById('sqli-pass').value;
+            const user = rawUser.toLowerCase();
+            
+            const resBox = document.getElementById('sqli-result');
+            const iconBox = document.getElementById('sqli-icon');
+            const titleBox = document.getElementById('sqli-result-title');
+            const descBox = document.getElementById('sqli-result-desc');
+            resBox.classList.remove('hidden');
+
+            // --- Console Output Generation ---
+            logToConsole("----------------------------------------", "info");
+            logToConsole(`Incoming Query: SELECT * FROM users WHERE username = '${rawUser}' AND password = '${rawPass}'`, "action");
+
+            let quotesCount = (rawUser.match(/'/g) || []).length + (rawPass.match(/'/g) || []).length;
+            if (quotesCount % 2 !== 0 && !rawUser.includes("--")) {
+                logToConsole("FATAL PARSE ERROR: Unclosed quotation mark near input.", "error");
+                resBox.className = "bg-slate-50 p-6 rounded-xl shadow-sm border border-slate-200 transition-all mt-4";
+                iconBox.className = "p-3 rounded-full bg-slate-200 text-slate-600";
+                iconBox.innerHTML = `<i data-lucide="alert-triangle" class="w-8 h-8"></i>`;
+                titleBox.className = "font-bold text-lg text-slate-700";
+                titleBox.textContent = "Server 500 Error";
+                descBox.textContent = "Your payload broke the SQL syntax entirely. The server crashed instead of bypassing.";
+            }
+            else if (user.includes("' or ") || user.includes("'--") || user.includes("admin'")) {
+                logToConsole("Syntax valid. Evaluating logical conditions...", "warn");
+                
+                if (user.includes("' or ")) {
+                    logToConsole("Parsing logic block: username = '' OR '1'='1'", "warn");
+                    logToConsole("Condition 1 (username = ''): FALSE", "info");
+                    logToConsole("Condition 2 ('1'='1'): TRUE", "error");
+                    logToConsole("Logical OR matched. Overriding authentication requirements.", "error");
+                } else if (user.includes("--")) {
+                    logToConsole("Comment trigger '--' detected. Ignoring trailing password check.", "warn");
+                }
+
+                logToConsole("Authentication rules bypassed. Returning Administrative User Data.", "success");
+
+                resBox.className = "bg-red-50 p-6 rounded-xl shadow-sm border border-red-200 transition-all mt-4";
+                iconBox.className = "p-3 rounded-full bg-red-100 text-red-600";
+                iconBox.innerHTML = `<i data-lucide="unlock" class="w-8 h-8"></i>`;
+                titleBox.className = "font-bold text-lg text-red-700";
+                titleBox.textContent = "Authentication Bypassed!";
+                descBox.textContent = "Your payload altered the logic of the backend query, tricking the database into returning data without a valid password.";
+            } 
+            else if (rawUser === "admin") {
+                logToConsole("Evaluating condition: username = 'admin'", "info");
+                logToConsole("Evaluating condition: password check...", "info");
+                logToConsole("Password mismatch. Rejecting access.", "error");
+
+                resBox.className = "bg-amber-50 p-6 rounded-xl shadow-sm border border-amber-200 transition-all mt-4";
+                iconBox.className = "p-3 rounded-full bg-amber-100 text-amber-600";
+                iconBox.innerHTML = `<i data-lucide="lock" class="w-8 h-8"></i>`;
+                titleBox.className = "font-bold text-lg text-amber-700";
+                titleBox.textContent = "Access Denied";
+                descBox.textContent = "Standard authentication failed. Incorrect password.";
+            } else {
+                logToConsole(`Evaluating condition: username = '${rawUser}'`, "info");
+                logToConsole("Username not found in DB. Rejecting access.", "error");
+
+                resBox.className = "bg-slate-50 p-6 rounded-xl shadow-sm border border-slate-200 transition-all mt-4";
+                iconBox.className = "p-3 rounded-full bg-slate-200 text-slate-600";
+                iconBox.innerHTML = `<i data-lucide="x-circle" class="w-8 h-8"></i>`;
+                titleBox.className = "font-bold text-lg text-slate-700";
+                titleBox.textContent = "User not found";
+                descBox.textContent = "Standard authentication handled the input safely.";
+            }
+            lucide.createIcons();
+        }
+
+
+        // --- 4. DEFENSE IN DEPTH LOGIC ---
+        const canvas = document.getElementById('defenseCanvas');
+        const ctx = canvas.getContext('2d');
+        let rings = {
+            firewall: { active: true, radius: 220, color: '#a855f7', blockChance: 0.8 },
+            mfa: { active: true, radius: 150, color: '#3b82f6', blockChance: 0.9 },
+            encryption: { active: true, radius: 80, color: '#f59e0b', blockChance: 1.0 }
+        };
+        let coreBreached = false;
+        let breachFlash = 0;
+        let particles = [];
+
+        function resizeDefenseCanvas() {
+            if(!canvas.parentElement) return;
+            canvas.width = canvas.parentElement.clientWidth;
+            canvas.height = canvas.parentElement.clientHeight;
+        }
+        window.addEventListener('resize', resizeDefenseCanvas);
+
+        function updateDefenseSettings() {
+            rings.firewall.active = document.getElementById('toggle-fw').checked;
+            rings.mfa.active = document.getElementById('toggle-mfa').checked;
+            rings.encryption.active = document.getElementById('toggle-enc').checked;
+            updateStatusUI();
+        }
+
+        function updateStatusUI() {
+            const statusEl = document.getElementById('defense-status');
+            if(coreBreached) {
+                statusEl.className = "bg-red-100 border border-red-200 text-red-800 py-3 px-4 rounded-lg text-center font-bold text-sm transition-colors shadow-sm tracking-wide";
+                statusEl.textContent = "DATA BREACH DETECTED";
+            } else {
+                statusEl.className = "bg-emerald-100 border border-emerald-200 text-emerald-800 py-3 px-4 rounded-lg text-center font-bold text-sm transition-colors shadow-sm tracking-wide";
+                statusEl.textContent = "SECURE";
+            }
+        }
+
+        function spawnParticle() {
+            const isMalicious = Math.random() > 0.3;
+            const angle = Math.random() * Math.PI * 2;
+            const distance = Math.max(canvas.width, canvas.height) / 2 + 50;
+            particles.push({
+                x: canvas.width/2 + Math.cos(angle) * distance, y: canvas.height/2 + Math.sin(angle) * distance,
+                vx: -Math.cos(angle) * (1.5 + Math.random() * 1.5), vy: -Math.sin(angle) * (1.5 + Math.random() * 1.5),
+                isMalicious: isMalicious, color: isMalicious ? '#ef4444' : '#34d399',
+                active: true, passedFW: false, passedMFA: false
+            });
+        }
+
+        function drawDefense() {
+            if(!document.getElementById('defense').classList.contains('active')) {
+                requestAnimationFrame(drawDefense); return; 
+            }
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            const cx = canvas.width / 2; const cy = canvas.height / 2;
+
+            ctx.lineWidth = 2.5; ctx.setLineDash([8, 6]);
+            if(rings.firewall.active) { ctx.beginPath(); ctx.arc(cx, cy, rings.firewall.radius, 0, Math.PI*2); ctx.strokeStyle = rings.firewall.color; ctx.stroke(); }
+            if(rings.mfa.active) { ctx.beginPath(); ctx.arc(cx, cy, rings.mfa.radius, 0, Math.PI*2); ctx.strokeStyle = rings.mfa.color; ctx.stroke(); }
+            if(rings.encryption.active) { ctx.beginPath(); ctx.arc(cx, cy, rings.encryption.radius, 0, Math.PI*2); ctx.strokeStyle = rings.encryption.color; ctx.stroke(); }
+            ctx.setLineDash([]);
+
+            ctx.beginPath(); ctx.arc(cx, cy, 35, 0, Math.PI*2);
+            if (coreBreached) {
+                breachFlash = (breachFlash + 0.1) % (Math.PI * 2);
+                ctx.fillStyle = `rgba(239, 68, 68, ${0.5 + ((Math.sin(breachFlash) + 1) / 2) * 0.5})`;
+                ctx.shadowBlur = 30; ctx.shadowColor = '#ef4444';
+            } else {
+                ctx.fillStyle = '#10b981'; ctx.shadowBlur = 20; ctx.shadowColor = '#10b981';
+            }
+            ctx.fill(); ctx.shadowBlur = 0;
+            
+            ctx.fillStyle = '#fff'; ctx.fillRect(cx - 10, cy - 12, 20, 24);
+            ctx.fillStyle = coreBreached ? '#ef4444' : '#10b981';
+            ctx.fillRect(cx - 5, cy - 7, 10, 2); ctx.fillRect(cx - 5, cy - 2, 10, 2); ctx.fillRect(cx - 5, cy + 3, 10, 2);
+
+            for (let i = particles.length - 1; i >= 0; i--) {
+                let p = particles[i];
+                if (!p.active) { particles.splice(i, 1); continue; }
+
+                p.x += p.vx; p.y += p.vy;
+                const dist = Math.hypot(p.x - cx, p.y - cy);
+
+                if (p.isMalicious) {
+                    if (rings.firewall.active && !p.passedFW && dist < rings.firewall.radius) { p.passedFW = true; if (Math.random() < rings.firewall.blockChance) p.active = false; }
+                    else if (rings.mfa.active && !p.passedMFA && dist < rings.mfa.radius) { p.passedMFA = true; if (Math.random() < rings.mfa.blockChance) p.active = false; }
+                    else if (rings.encryption.active && dist < rings.encryption.radius) { p.vx *= -1.1; p.vy *= -1.1; p.isMalicious = false; p.color = '#64748b'; }
+                    else if (dist < 35) { p.active = false; coreBreached = true; updateStatusUI(); setTimeout(() => { coreBreached = false; updateStatusUI(); }, 3000); }
+                } else {
+                    if (dist < 35) p.active = false;
+                }
+                if (p.active) { ctx.beginPath(); ctx.arc(p.x, p.y, 4, 0, Math.PI*2); ctx.fillStyle = p.color; ctx.shadowBlur = 12; ctx.shadowColor = p.color; ctx.fill(); ctx.shadowBlur = 0; }
+            }
+            if (Math.random() < 0.06) spawnParticle();
+            requestAnimationFrame(drawDefense);
+        }
+
+        setTimeout(() => { resizeDefenseCanvas(); drawDefense(); }, 500);
+
+    </script>
+</body>
+</html>

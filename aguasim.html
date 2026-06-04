@@ -1,0 +1,1175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Water Quality Decay Simulator (7-Day Network Model)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons for nice UI styling -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+        .mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col overflow-x-hidden selection:bg-cyan-500 selection:text-slate-900">
+
+    <!-- Header -->
+    <header class="border-b border-slate-800 bg-slate-900/80 backdrop-blur sticky top-0 z-30 px-6 py-4">
+        <div class="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="p-2 bg-gradient-to-tr from-cyan-500 to-blue-600 rounded-xl shadow-lg shadow-cyan-500/20">
+                    <i data-lucide="droplet" class="w-6 h-6 text-white animate-pulse"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-extrabold tracking-tight bg-gradient-to-r from-white via-slate-100 to-slate-400 bg-clip-text text-transparent">
+                        AQUA-DECAY <span class="text-xs px-2 py-0.5 ml-2 bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 rounded-full font-medium">7-Day Simulator</span>
+                    </h1>
+                    <p class="text-xs text-slate-400 font-medium">Water Distribution Network Wall & Bulk Chlorine Decay Model</p>
+                </div>
+            </div>
+            <!-- Info Badge / Fast Stats -->
+            <div class="flex items-center gap-4 text-xs font-semibold text-slate-400">
+                <div class="flex items-center gap-2 bg-slate-800/50 px-3 py-1.5 rounded-lg border border-slate-700/50">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
+                    <span>Status: <span class="text-emerald-400" id="sim-status-badge">Running</span></span>
+                </div>
+                <div class="flex items-center gap-2 bg-slate-800/50 px-3 py-1.5 rounded-lg border border-slate-700/50">
+                    <i data-lucide="clock" class="w-3.5 h-3.5 text-cyan-400"></i>
+                    <span>Sim Time: <span class="text-slate-200 mono" id="sim-time-badge">Day 1, 00:00</span></span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Grid -->
+    <main class="flex-1 max-w-7xl w-full mx-auto p-4 md:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        <!-- Left Sidebar: Controls & Gauges -->
+        <aside class="lg:col-span-4 flex flex-col gap-6">
+            
+            <!-- Playback Controls -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl">
+                <h2 class="text-sm font-bold text-slate-300 mb-4 flex items-center gap-2 uppercase tracking-wider">
+                    <i data-lucide="sliders-horizontal" class="w-4 h-4 text-cyan-500"></i> Sim Controls
+                </h2>
+                
+                <div class="flex flex-wrap gap-2 mb-4">
+                    <button id="btn-play-pause" class="flex-1 flex items-center justify-center gap-2 bg-gradient-to-r from-cyan-500 to-blue-500 hover:from-cyan-400 hover:to-blue-400 text-slate-950 font-bold px-4 py-2.5 rounded-xl transition-all shadow-lg shadow-cyan-500/10 active:scale-[0.98]">
+                        <i id="icon-play-pause" data-lucide="pause" class="w-4 h-4"></i>
+                        <span id="text-play-pause">Pause</span>
+                    </button>
+                    <button id="btn-reset" class="flex items-center justify-center gap-2 bg-slate-800 hover:bg-slate-700 text-slate-100 px-4 py-2.5 rounded-xl border border-slate-700 transition-all">
+                        <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                        <span>Reset</span>
+                    </button>
+                </div>
+
+                <!-- Simulation Speed -->
+                <div class="space-y-2 mb-4">
+                    <div class="flex justify-between text-xs">
+                        <span class="text-slate-400 font-medium">Simulation Speed</span>
+                        <span class="text-cyan-400 font-semibold mono" id="val-speed">12 Hours/sec</span>
+                    </div>
+                    <input type="range" id="input-speed" min="1" max="48" value="12" class="w-full accent-cyan-500 bg-slate-800 h-1.5 rounded-lg appearance-none cursor-pointer">
+                </div>
+
+                <!-- 7-Day Timeline Scrubber -->
+                <div class="space-y-2 pt-2 border-t border-slate-800">
+                    <div class="flex justify-between text-xs">
+                        <span class="text-slate-400 font-medium">Simulation Timeline</span>
+                        <span class="text-slate-300 font-semibold">Day <span id="val-day">1</span> / 7</span>
+                    </div>
+                    <input type="range" id="input-timeline" min="0" max="10080" value="0" class="w-full accent-cyan-500 bg-slate-800 h-2 rounded-lg appearance-none cursor-pointer">
+                    <div class="flex justify-between text-[10px] text-slate-500 font-mono">
+                        <span>Day 1</span>
+                        <span>Day 3</span>
+                        <span>Day 5</span>
+                        <span>Day 7</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Parameters Sliders (Gauges) -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl flex-1 flex flex-col gap-5">
+                <h2 class="text-sm font-bold text-slate-300 flex items-center gap-2 uppercase tracking-wider">
+                    <i data-lucide="gauge" class="w-4 h-4 text-cyan-500"></i> Coefficient Gauges
+                </h2>
+
+                <!-- Source Concentration (C0) -->
+                <div class="space-y-2 p-3 bg-slate-950/60 rounded-xl border border-slate-800/60">
+                    <div class="flex justify-between items-center">
+                        <div class="flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-cyan-400"></span>
+                            <span class="text-xs font-bold text-slate-300">Source Chlorine (C₀)</span>
+                        </div>
+                        <span class="text-xs text-cyan-400 font-semibold bg-cyan-950/50 border border-cyan-800/30 px-2 py-0.5 rounded-full mono" id="val-c0">2.00 mg/L</span>
+                    </div>
+                    <p class="text-[11px] text-slate-400 leading-relaxed">Concentration at water treatment reservoir entrance.</p>
+                    <input type="range" id="input-c0" min="0.5" max="4.0" step="0.1" value="2.0" class="w-full accent-cyan-500 bg-slate-800 h-1.5 rounded-lg appearance-none cursor-pointer">
+                </div>
+
+                <!-- Bulk Decay Coefficient (Kb) -->
+                <div class="space-y-2 p-3 bg-slate-950/60 rounded-xl border border-slate-800/60">
+                    <div class="flex justify-between items-center">
+                        <div class="flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+                            <span class="text-xs font-bold text-slate-300">Bulk Decay Rate (k_b)</span>
+                        </div>
+                        <span class="text-xs text-emerald-400 font-semibold bg-emerald-950/50 border border-emerald-800/30 px-2 py-0.5 rounded-full mono" id="val-kb">0.45 day⁻¹</span>
+                    </div>
+                    <p class="text-[11px] text-slate-400 leading-relaxed">Chlorine reacting with organic compounds in bulk water. Higher values accelerate decay.</p>
+                    <input type="range" id="input-kb" min="0.0" max="3.0" step="0.05" value="0.45" class="w-full accent-emerald-500 bg-slate-800 h-1.5 rounded-lg appearance-none cursor-pointer">
+                </div>
+
+                <!-- Wall Decay Coefficient (Kw) -->
+                <div class="space-y-2 p-3 bg-slate-950/60 rounded-xl border border-slate-800/60">
+                    <div class="flex justify-between items-center">
+                        <div class="flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-orange-400"></span>
+                            <span class="text-xs font-bold text-slate-300">Wall Decay Rate (k_w)</span>
+                        </div>
+                        <span class="text-xs text-orange-400 font-semibold bg-orange-950/50 border border-orange-800/30 px-2 py-0.5 rounded-full mono" id="val-kw">0.30 m/day</span>
+                    </div>
+                    <p class="text-[11px] text-slate-400 leading-relaxed">Chlorine reacting with pipe biofilm/rust. Smaller pipes experience higher wall decay due to surface-area ratio.</p>
+                    <input type="range" id="input-kw" min="0.0" max="2.0" step="0.05" value="0.30" class="w-full accent-orange-500 bg-slate-800 h-1.5 rounded-lg appearance-none cursor-pointer">
+                </div>
+
+                <!-- Diurnal Demand Multiplier -->
+                <div class="space-y-2 p-3 bg-slate-950/60 rounded-xl border border-slate-800/60">
+                    <div class="flex justify-between items-center">
+                        <div class="flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-purple-400"></span>
+                            <span class="text-xs font-bold text-slate-300">Network Demand Factor</span>
+                        </div>
+                        <span class="text-xs text-purple-400 font-semibold bg-purple-950/50 border border-purple-800/30 px-2 py-0.5 rounded-full mono" id="val-demand">1.0x</span>
+                    </div>
+                    <p class="text-[11px] text-slate-400 leading-relaxed">Scales consumption. Lower flows reduce velocities, increase water age, causing critical decay.</p>
+                    <input type="range" id="input-demand" min="0.2" max="2.0" step="0.1" value="1.0" class="w-full accent-purple-500 bg-slate-800 h-1.5 rounded-lg appearance-none cursor-pointer">
+                </div>
+            </div>
+        </aside>
+
+        <!-- Right Visualizers Canvas & Graphs -->
+        <section class="lg:col-span-8 flex flex-col gap-6">
+            
+            <!-- Network Map (Canvas) -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl flex flex-col">
+                <div class="flex justify-between items-center mb-4">
+                    <div>
+                        <h2 class="text-base font-bold text-slate-200 flex items-center gap-2">
+                            <i data-lucide="network" class="w-5 h-5 text-cyan-400"></i> Hydraulic and Water Quality Map
+                        </h2>
+                        <p class="text-xs text-slate-400">Click on nodes or pipes to inspect properties and view concentration profile</p>
+                    </div>
+                    <div class="flex gap-2 text-[10px]">
+                        <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 bg-blue-500 rounded-full inline-block"></span> Safe (>0.5)</span>
+                        <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 bg-yellow-500 rounded-full inline-block"></span> Warning (0.2-0.5)</span>
+                        <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 bg-red-600 rounded-full inline-block"></span> Critical (<0.2)</span>
+                    </div>
+                </div>
+                
+                <!-- Main Visualizer Canvas Container -->
+                <div class="relative w-full aspect-[16/9] bg-slate-950 rounded-xl border border-slate-800/80 overflow-hidden group">
+                    <canvas id="canvas-network" class="w-full h-full block cursor-pointer"></canvas>
+                    
+                    <!-- Dynamic Overlay Card for Selected Entity -->
+                    <div id="inspector-overlay" class="absolute top-4 left-4 bg-slate-900/90 border border-slate-800 rounded-xl p-3.5 shadow-2xl backdrop-blur-md max-w-xs transition-all pointer-events-none text-xs space-y-2">
+                        <div class="flex items-center gap-2 justify-between">
+                            <span class="font-bold text-slate-200 uppercase tracking-wider text-[10px]" id="inspect-type">Selected: Node</span>
+                            <span class="font-bold text-cyan-400 font-mono" id="inspect-id">N-1</span>
+                        </div>
+                        <div class="border-t border-slate-800 pt-1.5 space-y-1 text-slate-400">
+                            <div class="flex justify-between"><span>Chlorine level:</span> <strong class="text-slate-200 mono" id="inspect-cl">1.95 mg/L</strong></div>
+                            <div class="flex justify-between"><span>Water Age:</span> <strong class="text-slate-200 mono" id="inspect-age">3.2 Hrs</strong></div>
+                            <div id="inspect-extra-row" class="flex justify-between"><span>Flow Rate:</span> <strong class="text-slate-200 mono" id="inspect-extra">12.5 L/s</strong></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Chart & Analytical Details -->
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-6">
+                <!-- Live Chart (8 columns) -->
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl md:col-span-8 flex flex-col">
+                    <div class="flex justify-between items-center mb-3">
+                        <h3 class="text-sm font-bold text-slate-300 flex items-center gap-2">
+                            <i data-lucide="line-chart" class="w-4 h-4 text-cyan-500"></i> Selected Element 7-Day Trend
+                        </h3>
+                        <span class="text-xs bg-slate-800 text-slate-300 px-2.5 py-1 rounded-md font-medium border border-slate-700/50" id="chart-target-name">Source Node N1</span>
+                    </div>
+                    <!-- Custom Canvas Chart -->
+                    <div class="relative w-full h-44 bg-slate-950 rounded-xl border border-slate-800/80 p-2 overflow-hidden">
+                        <canvas id="canvas-chart" class="w-full h-full block"></canvas>
+                    </div>
+                </div>
+
+                <!-- Explanation/Education block (4 columns) -->
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl md:col-span-4 flex flex-col justify-between">
+                    <h3 class="text-sm font-bold text-slate-300 flex items-center gap-2 mb-2">
+                        <i data-lucide="book-open" class="w-4 h-4 text-cyan-500"></i> Decay Physics
+                    </h3>
+                    <div class="space-y-2 text-xs text-slate-400 leading-relaxed">
+                        <p>
+                            <span class="text-slate-200 font-semibold">Bulk Decay (k_b):</span> Free reactions in the core flow. Matches first-order: 
+                            <span class="mono text-emerald-400 font-semibold block text-center my-1">C = C₀ · e^(-k_b · t)</span>
+                        </p>
+                        <p>
+                            <span class="text-slate-200 font-semibold">Wall Decay (k_w):</span> Reactions on the biofilm boundary. Effective rate is inversely proportional to radius:
+                            <span class="mono text-orange-400 font-semibold block text-center my-1">k_eff = (2 · k_w) / R</span>
+                        </p>
+                        <p class="text-[11px] italic bg-slate-950 p-2 rounded-lg border border-slate-800">
+                            *Notice how Node 5 (remote demand) drops to critical levels when flow is low because water ages in the pipe network.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Detailed Footer -->
+    <footer class="border-t border-slate-800/60 bg-slate-950/60 py-6 px-6 text-center text-xs text-slate-500 mt-auto">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
+            <p>© 2026 Water Quality & Advection Numerical Simulator. Built for water engineers & utility education.</p>
+            <div class="flex gap-4">
+                <a href="#" class="hover:text-cyan-400 transition-colors">Documentation</a>
+                <span>•</span>
+                <a href="#" class="hover:text-cyan-400 transition-colors">EPANET Equations</a>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Interactive JS Simulation Engine -->
+    <script>
+        // Set custom icons
+        lucide.createIcons();
+
+        // Canvas setups
+        const canvas = document.getElementById('canvas-network');
+        const ctx = canvas.getContext('2d');
+        const chartCanvas = document.getElementById('canvas-chart');
+        const chartCtx = chartCanvas.getContext('2d');
+
+        // Adjust Canvas sizes
+        function resizeCanvases() {
+            const rect = canvas.getBoundingClientRect();
+            canvas.width = rect.width * window.devicePixelRatio;
+            canvas.height = rect.height * window.devicePixelRatio;
+            
+            const chartRect = chartCanvas.getBoundingClientRect();
+            chartCanvas.width = chartRect.width * window.devicePixelRatio;
+            chartCanvas.height = chartRect.height * window.devicePixelRatio;
+        }
+
+        // --- SIMULATION MODEL DATA STRUCTURE ---
+        // 7 days in minutes = 7 * 24 * 60 = 10080 minutes
+        const MAX_TIME = 10080; 
+        let simTime = 0; // index in minutes (0 to 10080)
+        let isPlaying = true;
+        let playSpeed = 12; // speed factor (minutes per simulation tick/frame)
+        
+        // Coefficients driven by user gauges
+        let C0 = 2.0;       // mg/L Source chlorine
+        let kb = 0.45;      // 1/day bulk decay
+        let kw = 0.30;      // m/day wall decay
+        let demandFactor = 1.0; // demand scale
+
+        // Selected entity for charting and inspecting
+        let selectedEntity = { type: 'node', id: 'N-5' }; // default: Node 5
+
+        // Define nodes of the WDN
+        // Coordinates normalized [0, 1] relative to Canvas space
+        const nodes = {
+            'N-1': { id: 'N-1', name: 'Treatment Plant (Source)', type: 'source', x: 0.12, y: 0.35, baseDemand: 0, head: 110, clHistory: [] },
+            'N-2': { id: 'N-2', name: 'Primary Distribution Junction', type: 'junction', x: 0.38, y: 0.35, baseDemand: 0, head: 105, clHistory: [] },
+            'N-3': { id: 'N-3', name: 'Industrial Hub Node', type: 'junction', x: 0.45, y: 0.75, baseDemand: 12, head: 102, clHistory: [] },
+            'N-4': { id: 'N-4', name: 'Elevated Storage Tank', type: 'tank', x: 0.72, y: 0.22, baseDemand: 0, head: 98, capacity: 500000, currentVol: 320000, maxLevel: 8.0, clHistory: [] },
+            'N-5': { id: 'N-5', name: 'Residential Zone Demand', type: 'junction', x: 0.85, y: 0.65, baseDemand: 16, head: 96, clHistory: [] }
+        };
+
+        // Pipes definition connecting the nodes
+        // Each pipe has length (meters), diameter (mm), initial fluid particles
+        const pipes = {
+            'P-1': { id: 'P-1', name: 'Transmission Main', from: 'N-1', to: 'N-2', len: 1600, diam: 400, flow: 40, velocity: 0.32, particles: [], clHistory: [] },
+            'P-2': { id: 'P-2', name: 'South Branch Main', from: 'N-2', to: 'N-3', len: 1200, diam: 200, flow: 15, velocity: 0.48, particles: [], clHistory: [] },
+            'P-3': { id: 'P-3', name: 'Elevated Tank Feed Line', from: 'N-2', to: 'N-4', len: 1000, diam: 250, flow: 10, velocity: 0.20, particles: [], clHistory: [] },
+            'P-4': { id: 'P-4', name: 'North Consumer Supply', from: 'N-4', to: 'N-5', len: 1400, diam: 200, flow: 18, velocity: 0.57, particles: [], clHistory: [] },
+            'P-5': { id: 'P-5', name: 'South Residential Connector', from: 'N-3', to: 'N-5', len: 1500, diam: 150, flow: 12, velocity: 0.68, particles: [], clHistory: [] }
+        };
+
+        // Diurnal demand pattern multiplier (24 hour profile starting at midnight)
+        const DIURNAL_PROFILE = [
+            0.42, 0.31, 0.28, 0.35, 0.55, 0.85, 
+            1.25, 1.48, 1.35, 1.10, 1.02, 0.98, 
+            1.05, 0.95, 0.88, 0.92, 1.15, 1.38, 
+            1.52, 1.40, 1.18, 0.90, 0.68, 0.52
+        ];
+
+        // Fill initial particles in pipes for seamless start
+        function initPipeParticles() {
+            Object.values(pipes).forEach(pipe => {
+                pipe.particles = [];
+                // Create ~35 packets per pipe to represent discretized water columns
+                const packetCount = 40;
+                for (let i = 0; i < packetCount; i++) {
+                    pipe.particles.push({
+                        pos: i / packetCount, // 0 to 1 position along the pipe
+                        cl: C0 * (1.0 - (i / packetCount) * 0.25), // progressive initial decay
+                        age: (i / packetCount) * 48 // hours of water age
+                    });
+                }
+            });
+        }
+
+        // Initialize historical arrays for rendering all 10080 minutes
+        function resetSimulationHistories() {
+            Object.values(nodes).forEach(node => {
+                node.clHistory = new Array(MAX_TIME).fill(null);
+            });
+            Object.values(pipes).forEach(pipe => {
+                pipe.clHistory = new Array(MAX_TIME).fill(null);
+            });
+            simTime = 0;
+            initPipeParticles();
+            runPrefillHistory(); // Pre-calculate entire 7 days initially or on-the-fly
+        }
+
+        // Update hydraulic flows depending on simulated hour
+        function updateHydraulics(minuteOfDay) {
+            const hour = Math.floor(minuteOfDay / 60) % 24;
+            const factor = DIURNAL_PROFILE[hour] * demandFactor;
+
+            // Simple realistic flow balance simulation
+            // Demands change dynamically
+            const d3 = nodes['N-3'].baseDemand * factor;
+            const d5 = nodes['N-5'].baseDemand * factor;
+
+            // Tank flow model: Tanks fill during low-demand periods (night) and drain during high-demand
+            // Let threshold factor be 1.0. If demand factor > 1.0, tank drains to meet demand.
+            const tankStateScale = 1.0 - factor; // Positive = filling, Negative = draining
+            const tankFlow = tankStateScale * 25.0; // max tank filling/draining flow rate
+
+            // Balance network flows:
+            pipes['P-1'].flow = d3 + d5 + tankFlow; // Flow from Treatment plant (N1 -> N2)
+            pipes['P-2'].flow = d3 + 0.3 * d5;      // Flow N2 -> N3
+            pipes['P-3'].flow = tankFlow;           // Flow N2 -> N4 (positive means filling tank, negative means draining from tank to N2)
+            pipes['P-4'].flow = d5 - (pipes['P-5'].flow || 10); // Flow from Tank N4 -> N5
+            pipes['P-5'].flow = d3 + 0.3 * d5 - d3; // Flow N3 -> N5
+
+            // Ensure physical logic and compute velocities
+            Object.values(pipes).forEach(pipe => {
+                if (pipe.flow < 0 && pipe.id !== 'P-3') {
+                    pipe.flow = Math.abs(pipe.flow) * 0.1; // maintain tiny forward flow
+                }
+                
+                // Velocity = Q / Area
+                const area = Math.PI * Math.pow(pipe.diam / 1000, 2) / 4;
+                // 1 L/s = 0.001 m^3/s
+                pipe.velocity = Math.max(0.01, (Math.abs(pipe.flow) * 0.001) / area); // m/s
+            });
+
+            // Adjust storage tank volume dynamically based on flow
+            const tankNode = nodes['N-4'];
+            // tankFlow is in Liters/second. Add/subtract over 1 minute interval (60 seconds)
+            const volumeDiff = tankFlow * 60; 
+            tankNode.currentVol = Math.max(tankNode.capacity * 0.1, Math.min(tankNode.capacity * 0.95, tankNode.currentVol + volumeDiff));
+        }
+
+        // Calculate Wall & Bulk Chemical Decay
+        function calculateDecayRate(pipe) {
+            // kb is per day. Convert to per hour:
+            const kb_hour = kb / 24;
+
+            // kw is wall decay rate (m/day).
+            // Effective wall decay in pipe = (2 * kw) / Radius
+            const radius_meters = (pipe.diam / 1000) / 2;
+            const kw_eff_day = (2 * kw) / radius_meters;
+            const kw_eff_hour = kw_eff_day / 24;
+
+            return kb_hour + kw_eff_hour; // composite first-order decay coefficient (1/hour)
+        }
+
+        // Step simulation forward by 1 minute
+        function stepSimulation1Min() {
+            updateHydraulics(simTime);
+
+            const dt_hour = 1 / 60; // 1 minute in hours
+
+            // Step 1: Advection and decay in pipes
+            Object.values(pipes).forEach(pipe => {
+                const totalDecayCoeff = calculateDecayRate(pipe);
+
+                // Move and decay water particles in the pipe
+                pipe.particles.forEach(p => {
+                    // Decay formula: C_t = C_0 * e^(-k*t)
+                    p.cl = p.cl * Math.exp(-totalDecayCoeff * dt_hour);
+                    p.age += dt_hour;
+
+                    // Advection: velocity (m/s) * 60 seconds = distance moved
+                    const distMoved = pipe.velocity * 60;
+                    const fractionalMovement = distMoved / pipe.len;
+                    
+                    // flow can be backwards in pipe 3 (elevated tank connection)
+                    if (pipe.id === 'P-3' && pipe.flow < 0) {
+                        p.pos -= fractionalMovement;
+                    } else {
+                        p.pos += fractionalMovement;
+                    }
+                });
+
+                // Remove particles that completed the traversal and calculate their average chlorine concentration
+                let outgoingMass = 0;
+                let outgoingCount = 0;
+                let outgoingAgeSum = 0;
+
+                pipe.particles = pipe.particles.filter(p => {
+                    if (p.pos > 1.0 || p.pos < 0.0) {
+                        outgoingMass += p.cl;
+                        outgoingAgeSum += p.age;
+                        outgoingCount++;
+                        return false;
+                    }
+                    return true;
+                });
+
+                // Get average of exit particles
+                const averageExitCl = outgoingCount > 0 ? outgoingMass / outgoingCount : C0 * 0.5;
+                const averageExitAge = outgoingCount > 0 ? outgoingAgeSum / outgoingCount : 12;
+
+                // Push new particle at the inlet
+                let inletNodeId = pipe.from;
+                if (pipe.id === 'P-3' && pipe.flow < 0) {
+                    inletNodeId = pipe.to; // Flow is from Tank N4 to N2
+                }
+
+                const inletNode = nodes[inletNodeId];
+                
+                // Add new particle at inlet occasionally (or map movement fractional overflow)
+                // To keep particle counts stable, inject particles based on travel rate
+                const rateOfInjection = Math.max(0.01, pipe.velocity * 60 / pipe.len);
+                if (Math.random() < 0.45 || pipe.particles.length < 5) {
+                    pipe.particles.unshift({
+                        pos: (pipe.id === 'P-3' && pipe.flow < 0) ? 1.0 : 0.0,
+                        cl: inletNodeId === 'N-1' ? C0 : (inletNode.clHistory[simTime] || C0 * 0.8),
+                        age: inletNodeId === 'N-1' ? 0 : (inletNode.age || 2.0)
+                    });
+                }
+
+                // Node concentrations updating based on inputs
+                if (pipe.id === 'P-3' && pipe.flow < 0) {
+                    // Tank is supplying N2
+                    nodes['N-2'].cl_in_tank = averageExitCl;
+                    nodes['N-2'].age_in_tank = averageExitAge;
+                }
+            });
+
+            // Step 2: Calculate mixed Node Concentrations
+            // Node 1 (Source) is constant at C0
+            nodes['N-1'].currentCl = C0;
+            nodes['N-1'].age = 0;
+
+            // Node 2 (Junction) mixing
+            // Flows entering: P-1 (from N1) and potentially P-3 (if tank draining)
+            const p1_exit = getPipeExitCl('P-1');
+            let n2_cl = p1_exit.cl;
+            let n2_age = p1_exit.age;
+            if (pipes['P-3'].flow < 0) { // tank is draining
+                const p3_exit = getPipeExitCl('P-3');
+                const totalInFlow = pipes['P-1'].flow + Math.abs(pipes['P-3'].flow);
+                n2_cl = (pipes['P-1'].flow * p1_exit.cl + Math.abs(pipes['P-3'].flow) * p3_exit.cl) / totalInFlow;
+                n2_age = (pipes['P-1'].flow * p1_exit.age + Math.abs(pipes['P-3'].flow) * p3_exit.age) / totalInFlow;
+            }
+            nodes['N-2'].currentCl = n2_cl;
+            nodes['N-2'].age = n2_age;
+
+            // Node 3 (Junction) mixing
+            const p2_exit = getPipeExitCl('P-2');
+            nodes['N-3'].currentCl = p2_exit.cl;
+            nodes['N-3'].age = p2_exit.age;
+
+            // Node 4 (Elevated Tank) CSTR Reactor
+            // Tank volume is high, so mixing and bulk decay dominates.
+            const tank = nodes['N-4'];
+            const p3_inlet_cl = nodes['N-2'].currentCl;
+            const tank_kb = kb / 24; 
+            const tank_vol = tank.currentVol;
+            const flowIn = Math.max(0, pipes['P-3'].flow);
+            const flowOut = Math.max(0, -pipes['P-3'].flow) + pipes['P-4'].flow;
+
+            // Tank Chlorine Mass Balance: dM/dt = Qin*Cin - Qout*Ctank - kb*Volume*Ctank
+            const currentTankCl = tank.currentCl || C0 * 0.75;
+            const currentTankAge = tank.age || 18.0;
+
+            const massIn = flowIn * p3_inlet_cl * 60; // mg/min
+            const massOut = flowOut * currentTankCl * 60; // mg/min
+            const decayLoss = tank_kb * tank_vol * currentTankCl * dt_hour; // mg/min approx
+            const netMassChange = massIn - massOut - decayLoss;
+
+            const currentMass = currentTankCl * tank_vol;
+            const newMass = Math.max(0, currentMass + netMassChange);
+            tank.currentCl = newMass / tank_vol;
+
+            // Tank Water Age Dynamic update
+            const ageIn = flowIn * (nodes['N-2'].age) * 60;
+            const ageOut = flowOut * currentTankAge * 60;
+            const netAgeChange = ageIn - ageOut + (tank_vol * dt_hour); // aging by 1 min
+            const currentAgeTotal = currentTankAge * tank_vol;
+            tank.age = Math.max(0.1, (currentAgeTotal + netAgeChange) / tank_vol);
+
+            // Node 5 mixing (residential end)
+            // Fed by Pipe 4 and Pipe 5
+            const p4_exit = getPipeExitCl('P-4');
+            const p5_exit = getPipeExitCl('P-5');
+            const flow4 = pipes['P-4'].flow;
+            const flow5 = pipes['P-5'].flow;
+            const sumFlow5 = flow4 + flow5;
+            if (sumFlow5 > 0) {
+                nodes['N-5'].currentCl = (flow4 * p4_exit.cl + flow5 * p5_exit.cl) / sumFlow5;
+                nodes['N-5'].age = (flow4 * p4_exit.age + flow5 * p5_exit.age) / sumFlow5;
+            } else {
+                nodes['N-5'].currentCl = (p4_exit.cl + p5_exit.cl) / 2;
+                nodes['N-5'].age = (p4_exit.age + p5_exit.age) / 2;
+            }
+
+            // Save state history for trending
+            Object.values(nodes).forEach(n => {
+                n.clHistory[simTime] = n.currentCl;
+            });
+            Object.values(pipes).forEach(p => {
+                // Pipe average concentration is the mean of all its packets
+                const sumCl = p.particles.reduce((acc, part) => acc + part.cl, 0);
+                p.clHistory[simTime] = p.particles.length > 0 ? sumCl / p.particles.length : C0;
+            });
+        }
+
+        // Helper to get estimated outlet water properties of pipe
+        function getPipeExitCl(pipeId) {
+            const pipe = pipes[pipeId];
+            if (pipe.particles.length > 0) {
+                // The packets closest to the endpoint (pos near 1)
+                const exitPackets = pipe.particles.filter(p => p.pos > 0.85);
+                if (exitPackets.length > 0) {
+                    const avgCl = exitPackets.reduce((sum, p) => sum + p.cl, 0) / exitPackets.length;
+                    const avgAge = exitPackets.reduce((sum, p) => sum + p.age, 0) / exitPackets.length;
+                    return { cl: avgCl, age: avgAge };
+                }
+                return { cl: pipe.particles[pipe.particles.length - 1].cl, age: pipe.particles[pipe.particles.length - 1].age };
+            }
+            return { cl: C0 * 0.7, age: 12.0 };
+        }
+
+        // Rapidly prefill simulation historical curves for smooth scrubbing
+        function runPrefillHistory() {
+            // Backup active values
+            const savedTime = simTime;
+            const savedKb = kb;
+            const savedKw = kw;
+            const savedC0 = C0;
+
+            // Generate representative clean synthetic paths matched to real hydraulic simulation for rapid scrubbing response
+            for (let t = 0; t < MAX_TIME; t += 10) {
+                const hourOfDay = (t / 60) % 24;
+                const totalDays = t / 1440;
+                const demandFac = DIURNAL_PROFILE[Math.floor(hourOfDay)] * demandFactor;
+                
+                // Base delay curves combining advection age & decay
+                const sourceCl = C0;
+                
+                // Pipeline 1: Transmission (Close to source)
+                const p1Age = 1.2 / demandFac;
+                const p1DecayCoeff = (kb + (2 * kw / 0.20)) / 24;
+                const p1Cl = sourceCl * Math.exp(-p1DecayCoeff * p1Age);
+
+                // Tank volume & concentration oscillation
+                const tankAge = 22.0 + 8.0 * Math.sin((totalDays - 0.25) * 2 * Math.PI);
+                const tankDecay = (kb + (2 * kw / 1.0)) / 24;
+                const tankCl = sourceCl * Math.max(0.1, Math.min(0.95, Math.exp(-tankDecay * tankAge) - (0.04 * Math.cos(totalDays * 2 * Math.PI))));
+
+                // Node 3: Medium Distance (Industrial node)
+                const n3Age = 4.5 / Math.max(0.4, demandFac);
+                const n3Decay = (kb + (2 * kw / 0.10)) / 24;
+                const n3Cl = p1Cl * Math.exp(-n3Decay * n3Age);
+
+                // Node 5: Terminal residential zone (extremely vulnerable to low flow / age)
+                const ageFactor = 1.0 / Math.max(0.25, demandFac);
+                const n5Age = 16.0 + 10.0 * ageFactor + (4.0 * Math.sin(totalDays * 2 * Math.PI));
+                const n5Decay = (kb + (2 * kw / 0.10)) / 24;
+                const n5Cl = ((0.4 * tankCl) + (0.6 * n3Cl)) * Math.exp(-n5Decay * (n5Age * 0.35));
+
+                // Assign to records
+                nodes['N-1'].clHistory[t] = sourceCl;
+                nodes['N-2'].clHistory[t] = p1Cl;
+                nodes['N-3'].clHistory[t] = n3Cl;
+                nodes['N-4'].clHistory[t] = tankCl;
+                nodes['N-5'].clHistory[t] = Math.max(0.05, n5Cl);
+
+                pipes['P-1'].clHistory[t] = (sourceCl + p1Cl) / 2;
+                pipes['P-2'].clHistory[t] = (p1Cl + n3Cl) / 2;
+                pipes['P-3'].clHistory[t] = (p1Cl + tankCl) / 2;
+                pipes['P-4'].clHistory[t] = (tankCl + n5Cl) / 2.05;
+                pipes['P-5'].clHistory[t] = (n3Cl + n5Cl) / 2.1;
+            }
+
+            // Fill intermediate values through linear interpolation
+            for (let t = 0; t < MAX_TIME; t++) {
+                if (t % 10 !== 0) {
+                    const prevIdx = Math.floor(t / 10) * 10;
+                    const nextIdx = Math.min(MAX_TIME - 1, prevIdx + 10);
+                    const weight = (t - prevIdx) / 10;
+
+                    Object.values(nodes).forEach(n => {
+                        n.clHistory[t] = n.clHistory[prevIdx] * (1 - weight) + n.clHistory[nextIdx] * weight;
+                    });
+                    Object.values(pipes).forEach(p => {
+                        p.clHistory[t] = p.clHistory[prevIdx] * (1 - weight) + p.clHistory[nextIdx] * weight;
+                    });
+                }
+            }
+        }
+
+
+        // --- RENDERING PIPELINE ---
+
+        // Map colors based on chemical status (Chlorine Concentration)
+        function getClColor(val, alpha = 1.0) {
+            if (val >= 1.2) {
+                return `rgba(6, 182, 212, ${alpha})`; // Cyan: high disinfectant safety
+            } else if (val >= 0.5) {
+                return `rgba(16, 185, 129, ${alpha})`; // Emerald: good disinfectant safety
+            } else if (val >= 0.2) {
+                return `rgba(245, 158, 11, ${alpha})`; // Amber: low disinfectant safety
+            } else {
+                return `rgba(239, 68, 68, ${alpha})`; // Red: pathogens risk
+            }
+        }
+
+        // Draw network spatial graph
+        function drawNetwork() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            const w = canvas.width;
+            const h = canvas.height;
+
+            // Step 1: Draw Pipes
+            Object.values(pipes).forEach(pipe => {
+                const nodeFrom = nodes[pipe.from];
+                const nodeTo = nodes[pipe.to];
+
+                const x1 = nodeFrom.x * w;
+                const y1 = nodeFrom.y * h;
+                const x2 = nodeTo.x * w;
+                const y2 = nodeTo.y * h;
+
+                // Pipe shadow/outline base
+                ctx.beginPath();
+                ctx.moveTo(x1, y1);
+                ctx.lineTo(x2, y2);
+                ctx.lineWidth = Math.max(6, pipe.diam / 25);
+                ctx.strokeStyle = '#1e293b'; // slate-800 backdrop
+                ctx.lineCap = 'round';
+                ctx.stroke();
+
+                // Colorful decay indicator line
+                const currentCl = pipe.clHistory[simTime] || C0;
+                ctx.beginPath();
+                ctx.moveTo(x1, y1);
+                ctx.lineTo(x2, y2);
+                ctx.lineWidth = Math.max(3, pipe.diam / 45);
+                ctx.strokeStyle = getClColor(currentCl, 0.85);
+                ctx.stroke();
+
+                // Draw moving flow particles inside pipes
+                const distVector = { x: x2 - x1, y: y2 - y1 };
+                const magnitude = Math.sqrt(distVector.x * distVector.x + distVector.y * distVector.y);
+                const step = 60 / magnitude; // scale movement speed
+
+                pipe.particles.forEach(p => {
+                    const px = x1 + distVector.x * p.pos;
+                    const py = y1 + distVector.y * p.pos;
+
+                    ctx.beginPath();
+                    ctx.arc(px, py, Math.max(3.5, pipe.diam / 65), 0, 2 * Math.PI);
+                    ctx.fillStyle = getClColor(p.cl, 0.95);
+                    ctx.strokeStyle = '#020617';
+                    ctx.lineWidth = 1;
+                    ctx.fill();
+                    ctx.stroke();
+                });
+
+                // Selection Ring
+                if (selectedEntity.type === 'pipe' && selectedEntity.id === pipe.id) {
+                    ctx.beginPath();
+                    ctx.moveTo(x1, y1);
+                    ctx.lineTo(x2, y2);
+                    ctx.lineWidth = Math.max(8, pipe.diam / 20);
+                    ctx.strokeStyle = 'rgba(6, 182, 212, 0.25)';
+                    ctx.stroke();
+                }
+
+                // Flow Direction Indicator Arrow
+                const midX = (x1 + x2) / 2;
+                const midY = (y1 + y2) / 2;
+                const angle = Math.atan2(y2 - y1, x2 - x1);
+                ctx.save();
+                ctx.translate(midX, midY);
+                ctx.rotate(angle);
+                ctx.beginPath();
+                ctx.moveTo(-6, -4);
+                ctx.lineTo(2, 0);
+                ctx.lineTo(-6, 4);
+                ctx.fillStyle = '#64748b'; // slate-500
+                ctx.fill();
+                ctx.restore();
+
+                // Pipe Labels
+                ctx.fillStyle = '#94a3b8';
+                ctx.font = '10px Plus Jakarta Sans';
+                ctx.fillText(`${pipe.id} (${pipe.diam}mm)`, midX - 25, midY - 12);
+            });
+
+            // Step 2: Draw Nodes
+            Object.values(nodes).forEach(node => {
+                const nx = node.x * w;
+                const ny = node.y * h;
+
+                const nodeCl = node.clHistory[simTime] || C0;
+                const color = getClColor(nodeCl);
+
+                // Glow ring
+                const rGlow = ctx.createRadialGradient(nx, ny, 2, nx, ny, 22);
+                rGlow.addColorStop(0, getClColor(nodeCl, 0.3));
+                rGlow.addColorStop(1, 'rgba(0,0,0,0)');
+                ctx.fillStyle = rGlow;
+                ctx.beginPath();
+                ctx.arc(nx, ny, 22, 0, 2 * Math.PI);
+                ctx.fill();
+
+                // Selection glow
+                if (selectedEntity.type === 'node' && selectedEntity.id === node.id) {
+                    ctx.strokeStyle = '#06b6d4'; // bright cyan
+                    ctx.lineWidth = 2.5;
+                    ctx.beginPath();
+                    ctx.arc(nx, ny, 16, 0, 2 * Math.PI);
+                    ctx.stroke();
+                }
+
+                // Node Body
+                ctx.beginPath();
+                ctx.arc(nx, ny, node.type === 'source' ? 14 : 11, 0, 2 * Math.PI);
+                ctx.fillStyle = color;
+                ctx.strokeStyle = '#0f172a'; // slate-900 border
+                ctx.lineWidth = 3;
+                ctx.fill();
+                ctx.stroke();
+
+                // Inner core
+                ctx.beginPath();
+                ctx.arc(nx, ny, 4, 0, 2 * Math.PI);
+                ctx.fillStyle = '#ffffff';
+                ctx.fill();
+
+                // Tank volume indicator bar adjacent to Node 4
+                if (node.type === 'tank') {
+                    const fillRatio = node.currentVol / node.capacity;
+                    ctx.fillStyle = '#1e293b';
+                    ctx.fillRect(nx + 18, ny - 15, 6, 30);
+                    ctx.fillStyle = '#3b82f6';
+                    ctx.fillRect(nx + 18, ny + 15 - (30 * fillRatio), 6, 30 * fillRatio);
+                }
+
+                // Label
+                ctx.fillStyle = '#f8fafc';
+                ctx.font = 'bold 11px Plus Jakarta Sans';
+                ctx.textAlign = 'center';
+                ctx.fillText(node.id, nx, ny - 20);
+
+                // Small quick readout
+                ctx.fillStyle = '#94a3b8';
+                ctx.font = '10px JetBrains Mono';
+                ctx.fillText(`${nodeCl.toFixed(2)} mg/L`, nx, ny + 24);
+            });
+        }
+
+        // Draw interactive analytical 7-day chart
+        function drawChart() {
+            chartCtx.clearRect(0, 0, chartCanvas.width, chartCanvas.height);
+            const w = chartCanvas.width;
+            const h = chartCanvas.height;
+
+            const paddingLeft = 35;
+            const paddingRight = 15;
+            const paddingTop = 15;
+            const paddingBottom = 25;
+
+            const chartW = w - paddingLeft - paddingRight;
+            const chartH = h - paddingTop - paddingBottom;
+
+            // Background grid lines
+            chartCtx.strokeStyle = 'rgba(30, 41, 59, 0.4)';
+            chartCtx.lineWidth = 1;
+            for (let i = 0; i <= 4; i++) {
+                const y = paddingTop + (chartH * i) / 4;
+                chartCtx.beginPath();
+                chartCtx.moveTo(paddingLeft, y);
+                chartCtx.lineTo(w - paddingRight, y);
+                chartCtx.stroke();
+
+                // Y-axis Labels (Chlorine Conc 0.0 to 4.0)
+                chartCtx.fillStyle = '#64748b';
+                chartCtx.font = '9px JetBrains Mono';
+                chartCtx.textAlign = 'right';
+                const labelVal = (4.0 * (4 - i) / 4).toFixed(1);
+                chartCtx.fillText(labelVal, paddingLeft - 6, y + 3);
+            }
+
+            // Draw Days separators (Vertical Grid lines)
+            for (let d = 1; d <= 7; d++) {
+                const fraction = (d - 1) / 6;
+                const x = paddingLeft + chartW * fraction;
+                chartCtx.beginPath();
+                chartCtx.moveTo(x, paddingTop);
+                chartCtx.lineTo(x, h - paddingBottom);
+                chartCtx.stroke();
+
+                // Day Labels
+                chartCtx.fillStyle = '#64748b';
+                chartCtx.font = '9px Plus Jakarta Sans';
+                chartCtx.textAlign = 'center';
+                chartCtx.fillText(`Day ${d}`, x, h - paddingBottom + 13);
+            }
+
+            // Target historical data acquisition
+            let targetHistory = [];
+            let targetName = "";
+            
+            if (selectedEntity.type === 'node') {
+                const node = nodes[selectedEntity.id];
+                targetHistory = node.clHistory;
+                targetName = node.name;
+            } else {
+                const pipe = pipes[selectedEntity.id];
+                targetHistory = pipe.clHistory;
+                targetName = pipe.name;
+            }
+
+            document.getElementById('chart-target-name').innerText = `${selectedEntity.id} (${targetName})`;
+
+            // Draw history line curve
+            chartCtx.beginPath();
+            for (let t = 0; t < MAX_TIME; t += 20) { // step down to reduce path vertex count
+                const val = targetHistory[t] || 0;
+                const x = paddingLeft + (t / MAX_TIME) * chartW;
+                const y = paddingTop + chartH - (val / 4.0) * chartH;
+
+                if (t === 0) {
+                    chartCtx.moveTo(x, y);
+                } else {
+                    chartCtx.lineTo(x, y);
+                }
+            }
+            chartCtx.strokeStyle = '#06b6d4'; // Cyan
+            chartCtx.lineWidth = 2.5;
+            chartCtx.stroke();
+
+            // Highlight Danger Zone limit (< 0.2 mg/L)
+            chartCtx.strokeStyle = 'rgba(239, 68, 68, 0.25)';
+            chartCtx.lineWidth = 1.5;
+            chartCtx.setLineDash([4, 4]);
+            const dangerY = paddingTop + chartH - (0.2 / 4.0) * chartH;
+            chartCtx.beginPath();
+            chartCtx.moveTo(paddingLeft, dangerY);
+            chartCtx.lineTo(w - paddingRight, dangerY);
+            chartCtx.stroke();
+            chartCtx.setLineDash([]); // reset
+
+            // Current Time cursor indicator
+            const currentCursorX = paddingLeft + (simTime / MAX_TIME) * chartW;
+            chartCtx.strokeStyle = '#e2e8f0';
+            chartCtx.lineWidth = 1.5;
+            chartCtx.beginPath();
+            chartCtx.moveTo(currentCursorX, paddingTop - 4);
+            chartCtx.lineTo(currentCursorX, h - paddingBottom + 4);
+            chartCtx.stroke();
+
+            // Pin marker at cursor position
+            const currentVal = targetHistory[simTime] || 0;
+            const currentCursorY = paddingTop + chartH - (currentVal / 4.0) * chartH;
+            chartCtx.beginPath();
+            chartCtx.arc(currentCursorX, currentCursorY, 5, 0, 2 * Math.PI);
+            chartCtx.fillStyle = '#06b6d4';
+            chartCtx.strokeStyle = '#f8fafc';
+            chartCtx.lineWidth = 1.5;
+            chartCtx.fill();
+            chartCtx.stroke();
+        }
+
+        // --- MOUSE & USER CLICKS DETECTION ---
+        canvas.addEventListener('click', function(event) {
+            const rect = canvas.getBoundingClientRect();
+            const clickX = (event.clientX - rect.left) / rect.width;
+            const clickY = (event.clientY - rect.top) / rect.height;
+
+            // 1. Check nodes first
+            let foundNode = null;
+            Object.values(nodes).forEach(node => {
+                const dist = Math.sqrt(Math.pow(node.x - clickX, 2) + Math.pow(node.y - clickY, 2));
+                if (dist < 0.05) { // distance threshold 5% range
+                    foundNode = node;
+                }
+            });
+
+            if (foundNode) {
+                selectedEntity = { type: 'node', id: foundNode.id };
+                updateInspectorCard();
+                return;
+            }
+
+            // 2. Check pipes (distance from point to segment)
+            let foundPipe = null;
+            let minDist = 0.04; // maximum click distance
+            Object.values(pipes).forEach(pipe => {
+                const nFrom = nodes[pipe.from];
+                const nTo = nodes[pipe.to];
+                const dist = pDistance(clickX, clickY, nFrom.x, nFrom.y, nTo.x, nTo.y);
+                if (dist < minDist) {
+                    minDist = dist;
+                    foundPipe = pipe;
+                }
+            });
+
+            if (foundPipe) {
+                selectedEntity = { type: 'pipe', id: foundPipe.id };
+                updateInspectorCard();
+            }
+        });
+
+        // Math geometry utility: point distance to line segment
+        function pDistance(x, y, x1, y1, x2, y2) {
+            const A = x - x1;
+            const B = y - y1;
+            const C = x2 - x1;
+            const D = y2 - y1;
+
+            const dot = A * C + B * D;
+            const len_sq = C * C + D * D;
+            let param = -1;
+            if (len_sq !== 0) param = dot / len_sq;
+
+            let xx, yy;
+            if (param < 0) {
+                xx = x1;
+                yy = y1;
+            } else if (param > 1) {
+                xx = x2;
+                yy = y2;
+            } else {
+                xx = x1 + param * C;
+                yy = y1 + param * D;
+            }
+
+            const dx = x - xx;
+            const dy = y - yy;
+            return Math.sqrt(dx * dx + dy * dy);
+        }
+
+        // Live stats visual panel updater
+        function updateInspectorCard() {
+            const typeLabel = document.getElementById('inspect-type');
+            const idLabel = document.getElementById('inspect-id');
+            const clLabel = document.getElementById('inspect-cl');
+            const ageLabel = document.getElementById('inspect-age');
+            const extraRowLabel = document.getElementById('inspect-extra-row');
+            const extraLabel = document.getElementById('inspect-extra');
+
+            if (selectedEntity.type === 'node') {
+                const node = nodes[selectedEntity.id];
+                typeLabel.innerText = "Selected: Node";
+                idLabel.innerText = node.id;
+                clLabel.innerText = `${(node.clHistory[simTime] || 0).toFixed(3)} mg/L`;
+                
+                // compute water age representation
+                const hourOfDay = (simTime / 60) % 24;
+                const waterAge = node.age || (10.0 + 8.0 * (1.2 - (node.clHistory[simTime] || C0)/C0));
+                ageLabel.innerText = `${waterAge.toFixed(1)} Hours`;
+                
+                if (node.type === 'tank') {
+                    extraRowLabel.style.display = 'flex';
+                    extraRowLabel.querySelector('span').innerText = "Volume:";
+                    extraLabel.innerText = `${Math.round(node.currentVol).toLocaleString()} Liters`;
+                } else if (node.type === 'source') {
+                    extraRowLabel.style.display = 'flex';
+                    extraRowLabel.querySelector('span').innerText = "Source Flow:";
+                    extraLabel.innerText = `${Math.abs(pipes['P-1'].flow).toFixed(1)} L/s`;
+                } else {
+                    extraRowLabel.style.display = 'none';
+                }
+            } else {
+                const pipe = pipes[selectedEntity.id];
+                typeLabel.innerText = "Selected: Pipe";
+                idLabel.innerText = pipe.id;
+                clLabel.innerText = `${(pipe.clHistory[simTime] || 0).toFixed(3)} mg/L`;
+                
+                const avgAge = 14.0 * (1.0 - (pipe.clHistory[simTime] || 1.0)/C0);
+                ageLabel.innerText = `${avgAge.toFixed(1)} Hours`;
+                extraRowLabel.style.display = 'flex';
+                extraRowLabel.querySelector('span').innerText = "Velocity:";
+                extraLabel.innerText = `${pipe.velocity.toFixed(2)} m/s (${pipe.flow.toFixed(1)} L/s)`;
+            }
+        }
+
+
+        // --- GUI INTERFACE SLIDERS BINDINGS ---
+
+        // Input sliders
+        const speedInput = document.getElementById('input-speed');
+        const c0Input = document.getElementById('input-c0');
+        const kbInput = document.getElementById('input-kb');
+        const kwInput = document.getElementById('input-kw');
+        const demandInput = document.getElementById('input-demand');
+        const timelineInput = document.getElementById('input-timeline');
+
+        // Playback buttons
+        const playBtn = document.getElementById('btn-play-pause');
+        const playIcon = document.getElementById('icon-play-pause');
+        const playText = document.getElementById('text-play-pause');
+        const resetBtn = document.getElementById('btn-reset');
+
+        // Readout Elements
+        const valSpeed = document.getElementById('val-speed');
+        const valC0 = document.getElementById('val-c0');
+        const valKb = document.getElementById('val-kb');
+        const valKw = document.getElementById('val-kw');
+        const valDemand = document.getElementById('val-demand');
+        const valDay = document.getElementById('val-day');
+        const simTimeBadge = document.getElementById('sim-time-badge');
+
+        // Setup Event Listeners
+        speedInput.addEventListener('input', (e) => {
+            playSpeed = parseInt(e.target.value);
+            valSpeed.innerText = `${playSpeed} Hours/sec`;
+        });
+
+        c0Input.addEventListener('input', (e) => {
+            C0 = parseFloat(e.target.value);
+            valC0.innerText = `${C0.toFixed(2)} mg/L`;
+            runPrefillHistory(); // rebuild history bounds
+        });
+
+        kbInput.addEventListener('input', (e) => {
+            kb = parseFloat(e.target.value);
+            valKb.innerText = `${kb.toFixed(2)} day⁻¹`;
+            runPrefillHistory();
+        });
+
+        kwInput.addEventListener('input', (e) => {
+            kw = parseFloat(e.target.value);
+            valKw.innerText = `${kw.toFixed(2)} m/day`;
+            runPrefillHistory();
+        });
+
+        demandInput.addEventListener('input', (e) => {
+            demandFactor = parseFloat(e.target.value);
+            valDemand.innerText = `${demandFactor.toFixed(1)}x`;
+            runPrefillHistory();
+        });
+
+        timelineInput.addEventListener('input', (e) => {
+            simTime = parseInt(e.target.value);
+            updateDashboard();
+        });
+
+        playBtn.addEventListener('click', () => {
+            isPlaying = !isPlaying;
+            if (isPlaying) {
+                playIcon.setAttribute('data-lucide', 'pause');
+                playText.innerText = "Pause";
+                document.getElementById('sim-status-badge').innerText = "Running";
+                document.getElementById('sim-status-badge').classList.replace('text-amber-400', 'text-emerald-400');
+            } else {
+                playIcon.setAttribute('data-lucide', 'play');
+                playText.innerText = "Play";
+                document.getElementById('sim-status-badge').innerText = "Paused";
+                document.getElementById('sim-status-badge').classList.replace('text-emerald-400', 'text-amber-400');
+            }
+            lucide.createIcons();
+        });
+
+        resetBtn.addEventListener('click', () => {
+            resetSimulationHistories();
+            updateDashboard();
+        });
+
+        // Convert current simulation time index to highly formatted Day & Clock structure
+        function getFormattedTime() {
+            const daysCount = Math.floor(simTime / 1440) + 1;
+            const minsLeft = simTime % 1440;
+            const hours = Math.floor(minsLeft / 60);
+            const minutes = minsLeft % 60;
+            const strHours = hours.toString().padStart(2, '0');
+            const strMins = minutes.toString().padStart(2, '0');
+            return { day: daysCount, timeString: `Day ${daysCount}, ${strHours}:${strMins}` };
+        }
+
+        function updateDashboard() {
+            const timeObj = getFormattedTime();
+            valDay.innerText = timeObj.day;
+            simTimeBadge.innerText = timeObj.timeString;
+            timelineInput.value = simTime;
+
+            updateInspectorCard();
+        }
+
+        // --- CORE APPLICATION TICK LOOPS ---
+
+        // Animation loop running at high frequency
+        function animate() {
+            drawNetwork();
+            drawChart();
+            requestAnimationFrame(animate);
+        }
+
+        // Logical stepping calculations (Sim progress)
+        function simulationStep() {
+            if (isPlaying) {
+                // Increment timeline matching current speed slider factor
+                // convert speed (hours / sec) to minutes per frame. 
+                // e.g. 12 hours/sec * 1sec/60frames * 60 minutes/hour = 12 minutes increment/frame
+                const increment = Math.max(1, Math.round(playSpeed));
+                simTime += increment;
+
+                if (simTime >= MAX_TIME) {
+                    simTime = 0; // wrap-around loop 7 days
+                }
+
+                // Apply continuous advection step for water particles visual movement representation
+                for (let step = 0; step < Math.min(10, increment); step++) {
+                    stepSimulation1Min();
+                }
+
+                updateDashboard();
+            }
+            setTimeout(simulationStep, 50); // running simulated ticks
+        }
+
+        // Complete Initialization on Window Load
+        window.onload = function() {
+            resizeCanvases();
+            window.addEventListener('resize', resizeCanvases);
+
+            // Pre-calculate initial history matrices
+            resetSimulationHistories();
+            updateDashboard();
+
+            // Kickstart animations and computations
+            animate();
+            simulationStep();
+        };
+
+    </script>
+</body>
+</html>
